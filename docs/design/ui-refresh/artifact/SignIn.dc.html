@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+
+</style>
+</helmet>
+<div id="root"><header class="application-header"><span class="application-brand"><span class="brand-mark" aria-hidden="true"></span>Motion Manga Lab</span><nav class="segmented" aria-label="Workspace"><button type="button" aria-pressed="true">Creator <span class="workspace-switch__more">workspace</span></button><button type="button" aria-pressed="false">Research <span class="workspace-switch__more">reader</span></button></nav></header><main class="local-projects"><div class="auth__card panel"><span class="brand-mark auth__mark" aria-hidden="true"></span><p class="kicker">Private creator workspace</p><h1>Sign in</h1><p class="help">This server uses operator-created accounts. Ask the operator for access; there is no public registration.</p><form aria-busy="false"><label>Username<input autocomplete="username" required="required"></label><label>Password<input autocomplete="current-password" required="required" type="password"></label><button type="submit" class="button-primary" disabled="disabled">Sign in</button></form></div></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

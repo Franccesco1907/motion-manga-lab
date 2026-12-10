@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Design language</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+[data-inline="1"]{display: flex; flex-wrap: wrap; gap: 1.5rem 2.5rem; padding: 1.5rem 0 2.5rem; margin-top: 2.5rem; border-top: 1px solid #cbd3dd}
+[data-inline="2"]{flex: 1 1 13rem; min-width: 0}
+[data-inline="3"]{flex: 999 1 34rem; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 1.5rem 1rem}
+[data-inline="4"]{height: 4.5rem; border: 1px solid #cbd3dd; border-radius: 0.5rem; background: #e8edf3}
+[data-inline="5"]{margin: 0.5rem 0 0}
+[data-inline="6"]{height: 4.5rem; border: 1px solid #cbd3dd; border-radius: 0.5rem; background: #f5f8fb}
+[data-inline="7"]{margin: 0.5rem 0 0}
+[data-inline="8"]{height: 4.5rem; border: 1px solid #cbd3dd; border-radius: 0.5rem; background: #cbd3dd}
+[data-inline="9"]{margin: 0.5rem 0 0}
+[data-inline="10"]{height: 4.5rem; border-radius: 0.5rem; background: #6f7b8a}
+[data-inline="11"]{margin: 0.5rem 0 0}
+[data-inline="12"]{height: 4.5rem; border-radius: 0.5rem; background: #5c6877}
+[data-inline="13"]{margin: 0.5rem 0 0}
+[data-inline="14"]{height: 4.5rem; border-radius: 0.5rem; background: #161b23}
+[data-inline="15"]{margin: 0.5rem 0 0}
+[data-inline="16"]{height: 4.5rem; border-radius: 0.5rem; background: #101620}
+[data-inline="17"]{margin: 0.5rem 0 0}
+[data-inline="18"]{height: 4.5rem; border-radius: 0.5rem; background: #293342}
+[data-inline="19"]{margin: 0.5rem 0 0}
+[data-inline="20"]{height: 4.5rem; border-radius: 0.5rem; background: #5143c7}
+[data-inline="21"]{margin: 0.5rem 0 0}
+[data-inline="22"]{height: 4.5rem; border-radius: 0.5rem; background: #7564ff}
+[data-inline="23"]{margin: 0.5rem 0 0}
+[data-inline="24"]{height: 4.5rem; border: 1px solid #5143c7; border-radius: 0.5rem; background: #e4e1fb}
+[data-inline="25"]{margin: 0.5rem 0 0}
+[data-inline="26"]{height: 4.5rem; border: 1px solid #1d6b43; border-radius: 0.5rem; background: #e3f3ea}
+[data-inline="27"]{margin: 0.5rem 0 0}
+[data-inline="28"]{height: 4.5rem; border: 1px solid #7a5200; border-radius: 0.5rem; background: #fbf0d9}
+[data-inline="29"]{margin: 0.5rem 0 0}
+[data-inline="30"]{height: 4.5rem; border: 1px solid #a8261d; border-radius: 0.5rem; background: #fbe9e7}
+[data-inline="31"]{margin: 0.5rem 0 0}
+[data-inline="32"]{display: flex; flex-wrap: wrap; gap: 1.5rem 2.5rem; padding: 1.5rem 0 2.5rem; border-top: 1px solid #cbd3dd}
+[data-inline="33"]{flex: 1 1 13rem; min-width: 0}
+[data-inline="34"]{flex: 999 1 34rem; min-width: 0; display: flex; flex-direction: column; gap: 1.5rem}
+[data-inline="35"]{margin: 0; font: 500 3rem / 1.12 Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif; letter-spacing: -0.035em}
+[data-inline="36"]{margin: 0; font: 500 1.5rem / 1.12 Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif; letter-spacing: -0.02em}
+[data-inline="37"]{margin: 0}
+[data-inline="38"]{margin: 0; max-width: 40rem}
+[data-inline="39"]{display: flex; flex-wrap: wrap; gap: 1.5rem 2.5rem; padding: 1.5rem 0 2.5rem; border-top: 1px solid #cbd3dd}
+[data-inline="40"]{flex: 1 1 13rem; min-width: 0}
+[data-inline="41"]{flex: 999 1 34rem; min-width: 0; display: flex; flex-direction: column; gap: 1.5rem}
+[data-inline="42"]{display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center}
+[data-inline="43"]{display: flex; flex-wrap: wrap; gap: 1.5rem 2.5rem; align-items: center}
+[data-inline="44"]{display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 1.5rem; align-items: start}
+[data-inline="45"]{margin: 0}
+[data-inline="46"]{margin: 0}
+[data-inline="47"]{margin: 0}
+[data-inline="48"]{display: flex; flex-wrap: wrap; gap: 1.5rem 2.5rem; padding: 1.5rem 0 2.5rem; border-top: 1px solid #cbd3dd}
+[data-inline="49"]{flex: 1 1 13rem; min-width: 0}
+[data-inline="50"]{flex: 999 1 34rem; min-width: 0}
+[data-inline="51"]{margin-top: 0}
+[data-inline="52"]{margin-bottom: 0}
+[data-inline="53"]{display: flex; flex-wrap: wrap; gap: 1.5rem 2.5rem; padding: 1.5rem 0 0; border-top: 1px solid #cbd3dd}
+[data-inline="54"]{flex: 1 1 13rem; min-width: 0}
+[data-inline="55"]{flex: 999 1 34rem; min-width: 0; border-radius: 0.5rem; overflow: hidden}
+[data-inline="56"]{border-top: 0}
+[data-inline="57"]{margin-left: auto}
+[data-inline="58"]{padding: 1.5rem 1rem 2rem; text-align: center}
+[data-inline="59"]{color: #c9c2ff}
+[data-inline="60"]{margin: 0; color: #bac4d0; font-size: 0.875rem}
+</style>
+</helmet>
+<main class="local-projects">
+<p class="kicker">Design language</p>
+<h1>Editorial calm</h1>
+<p class="lead lead-page">Serif titles on cool paper, hairline rules, one violet accent, and a dark stage that belongs to the artwork.</p>
+
+<section data-inline="1">
+<div data-inline="2">
+<h2>Colour</h2>
+<p class="help">Paper and ink carry every screen. Violet marks selection and the one primary action. Status colours always come with a glyph or a label.</p>
+</div>
+<div data-inline="3">
+<div><div data-inline="4"></div><h4 data-inline="5">Ground</h4><small>#e8edf3 · page</small></div>
+<div><div data-inline="6"></div><h4 data-inline="7">Paper</h4><small>#f5f8fb · panels</small></div>
+<div><div data-inline="8"></div><h4 data-inline="9">Line</h4><small>#cbd3dd · hairlines</small></div>
+<div><div data-inline="10"></div><h4 data-inline="11">Control line</h4><small>#6f7b8a · borders</small></div>
+<div><div data-inline="12"></div><h4 data-inline="13">Ink muted</h4><small>#5c6877 · help text</small></div>
+<div><div data-inline="14"></div><h4 data-inline="15">Ink</h4><small>#161b23 · text</small></div>
+<div><div data-inline="16"></div><h4 data-inline="17">Stage</h4><small>#101620 · artwork</small></div>
+<div><div data-inline="18"></div><h4 data-inline="19">Stage edge</h4><small>#293342 · on stage</small></div>
+<div><div data-inline="20"></div><h4 data-inline="21">Accent</h4><small>#5143c7 · action</small></div>
+<div><div data-inline="22"></div><h4 data-inline="23">Accent bright</h4><small>#7564ff · on artwork</small></div>
+<div><div data-inline="24"></div><h4 data-inline="25">Accent tint</h4><small>#e4e1fb · selected</small></div>
+<div><div data-inline="26"></div><h4 data-inline="27">Success</h4><small>#1d6b43 on #e3f3ea</small></div>
+<div><div data-inline="28"></div><h4 data-inline="29">Warning</h4><small>#7a5200 on #fbf0d9</small></div>
+<div><div data-inline="30"></div><h4 data-inline="31">Danger</h4><small>#a8261d on #fbe9e7</small></div>
+</div>
+</section>
+
+<section data-inline="32">
+<div data-inline="33">
+<h2>Type</h2>
+<p class="help">Charter for titles, the system sans for reading and controls, a monospace for labels, counts and file facts. No web font is downloaded.</p>
+</div>
+<div data-inline="34">
+<div><p class="kicker">View title · Charter 48</p><p data-inline="35">Chapters &amp; snapshots</p></div>
+<div><p class="kicker">Section title · Charter 24</p><p data-inline="36">Upload your artwork</p></div>
+<div><p class="kicker">Lead · sans 19</p><p class="lead lead-page" data-inline="37">Start with a page. Select its parts, add motion, then assemble a chapter.</p></div>
+<div><p class="kicker">Body · sans 16</p><p data-inline="38">Order saved pages and review a stable reading version. Snapshot creation is private; guest sharing requires a separate explicit action.</p></div>
+<div><p class="kicker">Utility · monospace 12</p><small>800 × 1200 · 52,535 bytes</small></div>
+</div>
+</section>
+
+<section data-inline="39">
+<div data-inline="40">
+<h2>Controls</h2>
+<p class="help">Every control is at least 44 px tall. A view has at most one filled primary action. A disabled control is dashed and plain, never only paler.</p>
+</div>
+<div data-inline="41">
+<div data-inline="42">
+<button type="button" class="button-primary">Save chapter</button>
+<button type="button">Read private chapter</button>
+<button type="button" class="button-quiet">Reload guest links</button>
+<button type="button" class="button-danger">Withdraw guest link</button>
+<button type="button" disabled="disabled">Replace guest link</button>
+</div>
+<div data-inline="43">
+<nav class="tabs" aria-label="Creator views"><button type="button" aria-pressed="true">Pages</button><button type="button" aria-pressed="false">Chapters &amp; snapshots</button></nav>
+<div class="segmented" role="group" aria-label="Motion preset"><button type="button" aria-pressed="true">Rotate / sway</button><button type="button" aria-pressed="false">Pulse / scale</button><button type="button" aria-pressed="false">Move</button></div>
+<span class="badge badge-success">Original saved</span>
+</div>
+<div data-inline="44">
+<label data-inline="45">Chapter name<input type="text" value="Chapter One"></label>
+<label data-inline="46">Existing page<select><option>page-01.png</option><option>page-02.png</option><option>page-03.png</option></select></label>
+</div>
+<label class="consent" data-inline="47"><input type="checkbox" checked="checked">I reviewed every rendered page and its static fallback.</label>
+</div>
+</section>
+
+<section data-inline="48">
+<div data-inline="49">
+<h2>Feedback</h2>
+<p class="help">A message is a tinted row with a glyph and a thick leading edge, so its tone never depends on colour alone.</p>
+</div>
+<div data-inline="50">
+<p class="callout" data-inline="51">Local reading snapshot created.</p>
+<p class="callout callout-success">Reviewed reading revision 1 has an active guest link.</p>
+<p class="callout callout-warning">Recovered draft conflicts with a newer saved revision. Keep these edits or explicitly discard and reload.</p>
+<p role="alert" data-inline="52">Every page needs a completed render matching its currently saved source and draft. Previous snapshots remain unchanged.</p>
+</div>
+</section>
+
+<section data-inline="53">
+<div data-inline="54">
+<h2>Stage</h2>
+<p class="help">Artwork always sits on the dark stage: the editor canvas, the preview, the reading views. Tools stay on paper around it.</p>
+</div>
+<div class="stage" data-inline="55">
+<div class="stage-bar" data-inline="56">
+<div class="segmented" role="group" aria-label="Canvas view"><button type="button" aria-pressed="false">Original</button><button type="button" aria-pressed="true">Edit</button><button type="button" aria-pressed="false">Preview</button></div>
+<button type="button">Undo</button>
+<button type="button" disabled="disabled">Redo</button>
+<button type="button" class="button-primary" data-inline="57">Preview changes</button>
+</div>
+<div data-inline="58">
+<p class="kicker" data-inline="59">Selected part: synthetic actor</p>
+<p data-inline="60">Drag to edit. Focus a handle and use arrow keys; Shift makes larger adjustments.</p>
+</div>
+</div>
+</section>
+</main>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2131}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

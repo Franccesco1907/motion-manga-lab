@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page library (phone)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./app-phone.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+#root{width:390px}
+</style>
+</helmet>
+<div id="root"><header class="application-header"><span class="application-brand"><span class="brand-mark" aria-hidden="true"></span>Motion Manga Lab</span><nav class="segmented" aria-label="Workspace"><button type="button" aria-pressed="true">Creator <span class="workspace-switch__more">workspace</span></button><button type="button" aria-pressed="false">Research <span class="workspace-switch__more">reader</span></button></nav></header><div class="workspace"><header class="account-navigation"><p>Signed in as <span class="account-name">capture-operator</span></p><button type="button" class="button">Sign out</button></header><main class="local-projects" data-view="library"><header class="local-projects__header"><div class="local-projects__title-row"><div><p class="kicker">Private creator workspace</p><h1 tabindex="-1">Page library</h1></div></div><p class="lead lead-page local-projects__lead">Start with a page. Select its parts, add motion, then assemble a chapter.</p><p class="help lead local-projects__notice">Your originals are private to your account. Guest access requires explicitly sharing a reviewed snapshot. Keep your own backups; stored files are not encrypted.</p></header><nav class="tabs" aria-label="Creator views"><button type="button" aria-pressed="true">Pages</button><button type="button" aria-pressed="false">Chapters &amp; snapshots</button></nav><div class="local-projects__layout"><section aria-labelledby="saved-title" class="local-projects__library" aria-busy="false"><div class="local-projects__section-heading"><h2 id="saved-title">Your pages</h2><span>3 pages</span></div><ul class="local-projects__list"><li><button type="button" class="page-card" aria-label="Open page-03.png"><span class="page-card__thumbnail" aria-hidden="true"><img alt="" width="800" height="1200" src="/_blob/f9ae448103bc9957f238fd0fdcf1258e"></span><span class="page-card__details"><strong>page-03.png</strong><small>800 × 1200 · 52,535 bytes</small><span class="badge badge-success">Original saved</span><span class="page-card__action">Open editor →</span></span></button></li><li><button type="button" class="page-card" aria-label="Open page-02.png"><span class="page-card__thumbnail" aria-hidden="true"><img alt="" width="800" height="1200" src="/_blob/e93c2ac04e7ffa22e793db7920809aa1"></span><span class="page-card__details"><strong>page-02.png</strong><small>800 × 1200 · 52,449 bytes</small><span class="badge badge-success">Original saved</span><span class="page-card__action">Open editor →</span></span></button></li><li><button type="button" class="page-card" aria-label="Open page-01.png"><span class="page-card__thumbnail" aria-hidden="true"><img alt="" width="800" height="1200" src="/_blob/d5e17f10936981f0670f43964350113d"></span><span class="page-card__details"><strong>page-01.png</strong><small>800 × 1200 · 52,785 bytes</small><span class="badge badge-success">Original saved</span><span class="page-card__action">Open editor →</span></span></button></li></ul></section><section aria-labelledby="import-title" class="panel local-projects__upload"><p class="kicker">New page</p><h2 id="import-title">Upload your artwork</h2><form aria-busy="false"><label for="page-image">Page image</label><input id="page-image" multiple="multiple" accept="image/png,image/jpeg,image/webp" aria-describedby="import-help" type="file"><p id="import-help" class="help">PNG, JPG or WebP still images only. Choose artwork you have permission to process. Your original is preserved; the service checks file safety limits.</p><button class="button-primary" type="submit" disabled="disabled">Upload page</button></form></section></div><p role="status"></p></main></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1776}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
