@@ -61,7 +61,6 @@ export class CDP {
 // Select by actual accessible UI labels/text, rather than adding test-only app hooks.
 export const domHelpers = `
 window.journey = {
-  button(name) { const item = [...document.querySelectorAll('button')].find(e => (e.getAttribute('aria-label') || e.textContent).trim() === name); if (!item || item.disabled) throw new Error('Button unavailable: ' + name); item.scrollIntoView({block:'center'}); item.click(); },
   field(name) { const label = [...document.querySelectorAll('label')].find(e => e.textContent.trim() === name || e.firstChild?.textContent?.trim() === name); const item = label?.control || label?.querySelector('input,select'); if (!item) throw new Error('Field unavailable: ' + name); return item; },
   fill(name, value) { const item = this.field(name); const prototype = item.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(prototype, 'value').set.call(item, value); item.dispatchEvent(new Event('input', {bubbles:true})); item.dispatchEvent(new Event('change', {bubbles:true})); },
   details(name) { const summary = [...document.querySelectorAll('summary')].find(e => e.textContent.trim() === name); if (!summary) throw new Error('Details unavailable: ' + name); if (!summary.parentElement.open) summary.click(); },
