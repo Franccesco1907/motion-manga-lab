@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { LOCAL_AFFINE_MOTION, LOCAL_EASING, LOCAL_END, LOCAL_ROLE, type LocalDraft, type LocalProject, type LocalRenderArtifact, type LocalRenderJob, type RawMotion, type RawRegion } from './contracts'
 import { authoringClient, type AuthoringClient } from './authoring-client'
 import { backupDraft, clearBackup, newRegion, recoverDraft, updateRegion, selectMotion, SELECTION_TOOL, finiteRaw, type SelectionTool } from './draft-editing'
-import { SelectionSurface, type SelectionInteraction } from './SelectionSurface'
+import { SelectionSurface } from './SelectionSurface'
 import { LocalPlayback } from './LocalPlayback'
 import { AssistancePanel } from './AssistancePanel'
 import { createHistory, recordEdit, restoreContent, undoContent, redoContent } from './editor-history'
 import { applyPreset, currentPreset, EDITOR_PRESET, PRESET_LABELS, isRepeatMovementEnabled, setRepeatMovement, setPresetSpeed, type EditorPreset } from './editor-presets'
-import { selectionBounds, SURFACE_INTERACTION } from './selection-geometry'
+import { selectionBounds, SURFACE_INTERACTION, type SelectionInteraction } from './selection-geometry'
 import './PageEditor.css'
 
 interface PageEditorProps { project: LocalProject; originalUrl: string; client?: AuthoringClient; ownerId?: string }
@@ -150,8 +150,6 @@ function PageEditorSession({ project, originalUrl, client = authoringClient, own
 
   useEffect(() => {
     alive.current = true
-    session.current = Symbol()
-    ++jobSequence.current
     void load()
     const owned = urls.current
     return () => { downloadRequest.current?.abort(); downloadRequest.current = undefined; if (downloadUrl.current) URL.revokeObjectURL(downloadUrl.current); downloadUrl.current = ''; previewIntent.current = undefined; alive.current = false; session.current = Symbol(); loadController.current?.abort(); jobController.current?.abort(); for (const url of owned) URL.revokeObjectURL(url); owned.clear() }
@@ -459,36 +457,30 @@ function PageEditorSession({ project, originalUrl, client = authoringClient, own
 
   return <section className="page-editor" aria-labelledby="editor-title">
     <header className="page-editor__header">
-      <h2 className="page-editor__sr-only" id="editor-title">Page controls</h2>
+      <h2 className="visually-hidden" id="editor-title">Page controls</h2>
       {draft && <div className="page-editor__save-actions" role="group" aria-label="Draft actions">
         <button onClick={() => void save()} disabled={saving || loading || !dirty} aria-describedby="editor-save-status">Save draft</button>
         <p className="page-editor__save-state" id="editor-save-status" role="status" aria-label="Draft save status">{saving ? 'Saving complete draft…' : dirty ? 'Unsaved changes.' : `Saved revision ${savedRevision}`}</p>
       </div>}
     </header>
     {loading && <p role="status">Loading editable draft…</p>}
-    {error && <p className="page-editor__error" role="alert">{error}</p>}
-    {recoveryNotice && <p>{recoveryNotice}</p>}
+    {error && !draft && <p role="alert">{error}</p>}
+    {recoveryNotice && <p className="callout callout-warning">{recoveryNotice}</p>}
     {draft && <div className="page-editor__workspace">
-      <aside className="page-editor__parts" aria-label="Page parts" hidden={mode !== EDITOR_MODE.EDIT}>
-        <h3>Select a part</h3>
-        <button disabled={saving || draft.regions.length >= 16} onClick={() => { const region = newRegion(); edit({ ...draft, regions: [...draft.regions, region] }); setSelectedId(region.id); setSelectionOpen(true); setInspectorOpen(true); setTool(SELECTION_TOOL.RECTANGLE); setInteraction(SURFACE_INTERACTION.SELECT); setMode(EDITOR_MODE.EDIT) }}>Add part</button>
-        {!!draft.regions.length && <label>Selected part<select value={selectedId} onChange={event => { setSelectedId(event.target.value); setSelectionOpen(false) }}>{draft.regions.map((region, index) => <option value={region.id} key={region.id}>{index + 1}. {region.label}</option>)}</select></label>}
-
-        {selected && <button disabled={saving} onClick={() => { edit({ ...draft, regions: draft.regions.filter(region => region.id !== selected.id) }); setSelectedId(draft.regions.find(region => region.id !== selected.id)?.id ?? ''); setSelectionOpen(false) }}>Remove selected part</button>}
-      </aside>
-      <section className="page-editor__canvas" aria-label="Page canvas">
-        <div className="page-editor__canvas-actions">
+      <section className="page-editor__canvas stage" aria-label="Page canvas">
+        <div className="page-editor__canvas-actions stage-bar">
+          <div className="page-editor__canvas-bar segmented" role="group" aria-label="Canvas view">{Object.values(EDITOR_MODE).map(value => <button key={value} aria-pressed={mode === value} onClick={() => changeMode(value)}>{value}</button>)}</div>
           <div className="page-editor__history" role="group" aria-label="Edit history">
             <button onClick={() => historyStep(false)} disabled={!history.past.length || saving}>Undo</button>
             <button onClick={() => historyStep(true)} disabled={!history.future.length || saving}>Redo</button>
           </div>
           <div className="page-editor__preview-actions" role="group" aria-label="Preview actions">
-            {mode === EDITOR_MODE.PREVIEW && ready ? <button className="page-editor__primary" onClick={() => changeMode(EDITOR_MODE.EDIT)}>Continue editing</button> : <button className="page-editor__primary" onClick={() => void render()} disabled={saving || loading || activeJob || preparing} aria-describedby={status ? 'editor-preview-status' : undefined}>{preparing || activeJob ? 'Preparing preview…' : 'Preview changes'}</button>}
+            {mode === EDITOR_MODE.PREVIEW && ready ? <button className="page-editor__primary button-primary" onClick={() => changeMode(EDITOR_MODE.EDIT)}>Continue editing</button> : <button className="page-editor__primary button-primary" onClick={() => void render()} disabled={saving || loading || activeJob || preparing} aria-describedby={status ? 'editor-preview-status' : undefined}>{preparing || activeJob ? 'Preparing preview…' : 'Preview changes'}</button>}
             {(preparing || activeJob) && <button onClick={() => void cancel()}>Cancel preview</button>}
+            {status && <p className="page-editor__preview-status" id="editor-preview-status" role="status">{status}</p>}
           </div>
-          {status && <p className="page-editor__preview-status" id="editor-preview-status" role="status">{status}</p>}
         </div>
-        <div className="page-editor__canvas-bar" role="group" aria-label="Canvas view">{Object.values(EDITOR_MODE).map(value => <button key={value} aria-pressed={mode === value} onClick={() => changeMode(value)}>{value}</button>)}<span className="page-editor__fit">Fit to canvas</span></div>
+        {error && <p role="alert">{error}</p>}
         {mode === EDITOR_MODE.EDIT && <div className="page-editor__view">
           {selected && workingUrl ? <SelectionSurface key={`${draft.sourceVersion}:${selected.id}`} region={selected} imageUrl={workingUrl} maskUrl={maskSourceId === `${draft.sourceVersion}:${selected.maskId}` ? maskUrl : undefined} tool={tool} radius={radius} interaction={interaction} onDimensions={setWorkingSize} onChange={region => editRegion(() => region)} />
             : workingUrl ? <img src={workingUrl} alt={`Working page: ${project.name}`} /> : <p>Working image unavailable. Retry loading the editor.</p>}
@@ -497,30 +489,35 @@ function PageEditorSession({ project, originalUrl, client = authoringClient, own
         {mode === EDITOR_MODE.ORIGINAL && <div className="page-editor__view"><img src={originalUrl} alt={`Original page: ${project.name}`} /><p>Original bytes are unchanged.</p></div>}
         {mode === EDITOR_MODE.PREVIEW && <div className="page-editor__view page-editor__view--compare" style={frameStyle}>
           {artifact && <div className="page-editor__result-actions">
-            <div className="page-editor__comparison" role="group" aria-label="Compare previews"><button aria-pressed={showBefore} onClick={() => compare(true)}>Before</button><button aria-pressed={!showBefore} onClick={() => compare(false)}>After</button></div>
+            <div className="segmented" role="group" aria-label="Compare previews"><button aria-pressed={showBefore} onClick={() => compare(true)}>Before</button><button aria-pressed={!showBefore} onClick={() => compare(false)}>After</button></div>
             <div className="page-editor__download" role="group" aria-label="Animation download">
               <button onClick={() => void download()} disabled={downloading || !!downloadReason} aria-describedby={[downloadReason && 'animation-download-help', downloadStatus && 'animation-download-status', downloadError && 'animation-download-error'].filter(Boolean).join(' ') || undefined}>{downloading ? 'Preparing download…' : 'Download animation'}</button>
               <div className="page-editor__download-feedback">
                 {downloadReason && <p className="page-editor__hint" id="animation-download-help">{downloadReason}</p>}
                 {downloadStatus && <p id="animation-download-status" role="status">{downloadStatus}</p>}
-                {downloadError && <p className="page-editor__error" id="animation-download-error" role="alert">{downloadError}</p>}
+                {downloadError && <p id="animation-download-error" role="alert">{downloadError}</p>}
               </div>
             </div>
           </div>}
           {artifact && <p className="page-editor__comparison-label">{showBefore ? beforeArtifact ? 'Before · previous successful preview' : 'Before · original (no previous preview)' : stale ? 'Last successful preview · outdated' : 'After · current changes'}</p>}
-          {displayedArtifact ? <LocalPlayback key={displayedArtifact.id} name={project.name} originalUrl={originalUrl} loadVideo={signal => client.video(displayedArtifact, signal)} frameAspectRatio={frameAspectRatio} autoPlayRequest={autoPlayRequest?.artifactId === displayedArtifact.id ? autoPlayRequest.id : undefined} /> : <div className="local-playback"><div className="local-playback__media" style={{ aspectRatio: frameAspectRatio }}><img src={originalUrl} alt={`Static original: ${project.name}`} /></div><div className="local-playback__feedback"><p>{showBefore ? 'No previous successful preview. Showing the unchanged original.' : 'Preview changes to see the rendered movement. Switching views never starts a render.'}</p></div></div>}
+          {displayedArtifact ? <LocalPlayback key={displayedArtifact.id} name={project.name} originalUrl={originalUrl} loadVideo={signal => client.video(displayedArtifact, signal)} frameAspectRatio={frameAspectRatio} autoPlayRequest={autoPlayRequest?.artifactId === displayedArtifact.id ? autoPlayRequest.id : undefined} /> : <div className="local-playback stage"><div className="local-playback__media" style={{ aspectRatio: frameAspectRatio }}><img src={originalUrl} alt={`Static original: ${project.name}`} /></div><div className="local-playback__feedback"><p>{showBefore ? 'No previous successful preview. Showing the unchanged original.' : 'Preview changes to see the rendered movement. Switching views never starts a render.'}</p></div></div>}
         </div>}
-        {stale && <p className="page-editor__stale">Preview is out of date. Preview changes to see your current settings. The last successful preview is kept.</p>}
-
+        {stale && <p className="callout callout-warning">Preview is out of date. Preview changes to see your current settings. The last successful preview is kept.</p>}
       </section>
-      <details className="page-editor__inspector" hidden={mode !== EDITOR_MODE.EDIT} open={inspectorOpen} onToggle={event => setInspectorOpen(event.currentTarget.open)}><summary>Part inspector</summary>
+      <aside className="page-editor__parts panel" aria-label="Page parts" hidden={mode !== EDITOR_MODE.EDIT}>
+        <h3>Select a part</h3>
+        <button disabled={saving || draft.regions.length >= 16} onClick={() => { const region = newRegion(); edit({ ...draft, regions: [...draft.regions, region] }); setSelectedId(region.id); setSelectionOpen(true); setInspectorOpen(true); setTool(SELECTION_TOOL.RECTANGLE); setInteraction(SURFACE_INTERACTION.SELECT); setMode(EDITOR_MODE.EDIT) }}>Add part</button>
+        {!!draft.regions.length && <label>Selected part<select value={selectedId} onChange={event => { setSelectedId(event.target.value); setSelectionOpen(false) }}>{draft.regions.map((region, index) => <option value={region.id} key={region.id}>{index + 1}. {region.label}</option>)}</select></label>}
+        {selected && <button className="button-danger" disabled={saving} onClick={() => { edit({ ...draft, regions: draft.regions.filter(region => region.id !== selected.id) }); setSelectedId(draft.regions.find(region => region.id !== selected.id)?.id ?? ''); setSelectionOpen(false) }}>Remove selected part</button>}
+      </aside>
+      <details className="page-editor__inspector panel" hidden={mode !== EDITOR_MODE.EDIT} open={inspectorOpen} onToggle={event => setInspectorOpen(event.currentTarget.open)}><summary>Part inspector</summary>
         {selected ? <>
           <h3>Adjust motion</h3>
-          <fieldset disabled={saving}><legend>Motion</legend>
-            <div className="page-editor__presets">{Object.values(EDITOR_PRESET).map(preset => <button key={preset} disabled={!selected.maskId && !workingSize} aria-pressed={selected.motion.type === preset} onClick={() => choosePreset(preset, 50, 2, true)}>{PRESET_LABELS[preset]}</button>)}</div>
+          <fieldset className="page-editor__motion" disabled={saving}><legend className="visually-hidden">Motion</legend>
+            <div className="page-editor__presets segmented">{Object.values(EDITOR_PRESET).map(preset => <button key={preset} disabled={!selected.maskId && !workingSize} aria-pressed={selected.motion.type === preset} onClick={() => choosePreset(preset, 50, 2, true)}>{PRESET_LABELS[preset]}</button>)}</div>
             {selected.maskId && <p>Model mask bounds are unknown here. Presets keep your current pivot; use Place pivot to set it visually.</p>}
             {!workingSize && !selected.maskId && <p>Wait for the working image to load before choosing a preset.</p>}
-            {preset && <><label>Intensity<input type="range" min="0" max="100" value={intensity} onChange={event => choosePreset(preset, Number(event.target.value), speed)} /></label><div className="page-editor__speed-repeat"><label>Speed · {speed === 1 ? 'Slow' : speed === 2 ? 'Medium' : 'Fast'}<input aria-label="Speed" type="range" min="1" max="3" step="1" value={speed} aria-valuetext={speed === 1 ? 'Slow' : speed === 2 ? 'Medium' : 'Fast'} onChange={event => changeSpeed(Number(event.target.value))} onKeyDown={event => { const direction = event.key === 'ArrowRight' || event.key === 'ArrowUp' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowDown' ? -1 : 0; if (direction) { event.preventDefault(); changeSpeed(Math.max(1, Math.min(3, speed + direction))) } }} /></label><label className="page-editor__repeat"><input type="checkbox" checked={isRepeatMovementEnabled(selected.motion)} aria-describedby="repeat-movement-help" onChange={event => changeRepeat(event.target.checked)} />Repeat movement</label></div><p id="repeat-movement-help">Repeats within this clip, not the whole clip.</p>{selected.motion.repeat !== true && isRepeatMovementEnabled(selected.motion) && <p>Custom repetitions: {selected.motion.cycles}. Changing Speed or Intensity fills this clip with complete movements.</p>}</>}
+            {preset && <><label className="page-editor__range">Intensity<input type="range" min="0" max="100" value={intensity} onChange={event => choosePreset(preset, Number(event.target.value), speed)} /><output aria-hidden="true">{intensity}%</output></label><div className="page-editor__speed-repeat"><label>Speed · {speed === 1 ? 'Slow' : speed === 2 ? 'Medium' : 'Fast'}<input aria-label="Speed" type="range" min="1" max="3" step="1" value={speed} aria-valuetext={speed === 1 ? 'Slow' : speed === 2 ? 'Medium' : 'Fast'} onChange={event => changeSpeed(Number(event.target.value))} onKeyDown={event => { const direction = event.key === 'ArrowRight' || event.key === 'ArrowUp' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowDown' ? -1 : 0; if (direction) { event.preventDefault(); changeSpeed(Math.max(1, Math.min(3, speed + direction))) } }} /></label><label className="page-editor__repeat"><input type="checkbox" checked={isRepeatMovementEnabled(selected.motion)} aria-describedby="repeat-movement-help" onChange={event => changeRepeat(event.target.checked)} />Repeat movement</label></div><p id="repeat-movement-help">Repeats within this clip, not the whole clip.</p>{selected.motion.repeat !== true && isRepeatMovementEnabled(selected.motion) && <p>Custom repetitions: {selected.motion.cycles}. Changing Speed or Intensity fills this clip with complete movements.</p>}</>}
             <button aria-pressed={selected.motion.type === 'static'} onClick={() => edit(selectMotion(draft, selected.id, 'static'))}>Keep static</button>
           </fieldset>
           <details className="page-editor__selection" open={selectionOpen} onToggle={event => setSelectionOpen(event.currentTarget.open)}><summary>Edit selection</summary>
@@ -555,6 +552,6 @@ function PageEditorSession({ project, originalUrl, client = authoringClient, own
         </> : <><h3>Start a selection</h3><p>Add a part, draw its selection on the canvas, then choose a movement.</p></>}
       </details>
     </div>}
-    <details className="page-editor__recovery"><summary>Recovery and reload</summary>{job && <section className="page-editor__job" aria-label="Render job"><p role="status">{activeJob ? `Render ${job.status} · preparing preview` : job.status === 'failed' ? 'Preview failed' : job.status === 'cancelled' ? 'Preview cancelled' : 'Preview processing finished'}</p>{activeJob && <div className="local-toolbar"><button onClick={() => void refreshJob()}>Refresh render status</button></div>}</section>}<div className="local-toolbar"><button onClick={() => reload()} disabled={loading || saving}>Retry loading editor</button><button onClick={() => reload(true)} disabled={saving || loading}>Discard local edits & reload</button></div></details>
+    <details className="page-editor__recovery"><summary>Recovery and reload</summary>{job && <section className="page-editor__job" aria-label="Render job"><p role="status">{activeJob ? `Render ${job.status} · preparing preview` : job.status === 'failed' ? 'Preview failed' : job.status === 'cancelled' ? 'Preview cancelled' : 'Preview processing finished'}</p>{activeJob && <div className="local-toolbar"><button onClick={() => void refreshJob()}>Refresh render status</button></div>}</section>}<div className="local-toolbar"><button onClick={() => reload()} disabled={loading || saving}>Retry loading editor</button><button className="button-danger" onClick={() => reload(true)} disabled={saving || loading}>Discard local edits & reload</button></div></details>
   </section>
 }

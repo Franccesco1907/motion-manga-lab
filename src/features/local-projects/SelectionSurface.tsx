@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { NormalizedPoint, RawRegion } from './contracts'
-import { finiteRaw, SELECTION_TOOL, type SelectionTool } from './draft-editing'
-import { SURFACE_INTERACTION, type SelectionInteraction, type SelectionImageSize } from './selection-geometry'
-export type { SelectionInteraction } from './selection-geometry'
+import { finiteRaw, roundedRaw as raw, SELECTION_TOOL, type SelectionTool } from './draft-editing'
+import { decimal, SURFACE_INTERACTION, type SelectionInteraction, type SelectionImageSize } from './selection-geometry'
 import './SelectionSurface.css'
 
 interface SelectionSurfaceProps {
@@ -26,7 +25,6 @@ interface Gesture {
 }
 
 const clamp = (value: number, min = 0, max = 1) => Math.max(min, Math.min(max, value))
-const raw = (value: number) => String(Number(value.toFixed(6)))
 function rectangle(region: RawRegion) {
   const x = finiteRaw(region.selection.x), y = finiteRaw(region.selection.y)
   const width = finiteRaw(region.selection.width), height = finiteRaw(region.selection.height)
@@ -37,25 +35,20 @@ function pivot(region: RawRegion): NormalizedPoint | undefined {
   const x = finiteRaw(region.motion.anchorX), y = finiteRaw(region.motion.anchorY)
   return x !== undefined && y !== undefined && x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : undefined
 }
-function guideNumber(value: string | undefined, min: number, max: number): number | undefined {
-  if (value === undefined || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value.trim())) return
-  const parsed = Number(value)
-  return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : undefined
-}
 function movementGuide(region: RawRegion, size: SelectionImageSize) {
-  const x = guideNumber(region.motion.anchorX, 0, 1), y = guideNumber(region.motion.anchorY, 0, 1)
+  const x = decimal(region.motion.anchorX, 0, 1), y = decimal(region.motion.anchorY, 0, 1)
   if (x === undefined || y === undefined) return
   let angle = 0, scaleX = 1, scaleY = 1, summary: string
   if (region.motion.type === 'rotate') {
-    const value = guideNumber(region.motion.angle, -45, 45)
+    const value = decimal(region.motion.angle, -45, 45)
     if (value === undefined) return
     angle = value; summary = `Rotate ${raw(angle)}°`
   } else if (region.motion.type === 'scale') {
-    const value = guideNumber(region.motion.scale, 0.75, 1.25)
+    const value = decimal(region.motion.scale, 0.75, 1.25)
     if (value === undefined) return
     scaleX = value; scaleY = value; summary = `Scale ${raw(value * 100)}%`
   } else if (region.motion.type === 'stretch') {
-    const horizontal = guideNumber(region.motion.scaleX, 0.75, 1.25), vertical = guideNumber(region.motion.scaleY, 0.75, 1.25)
+    const horizontal = decimal(region.motion.scaleX, 0.75, 1.25), vertical = decimal(region.motion.scaleY, 0.75, 1.25)
     if (horizontal === undefined || vertical === undefined) return
     scaleX = horizontal; scaleY = vertical; summary = `Stretch ${raw(horizontal * 100)}% × ${raw(vertical * 100)}%`
   } else return
@@ -209,10 +202,10 @@ export function SelectionSurface({ region, imageUrl, maskUrl, tool, radius, inte
               </g>
             })}
           </mask>
-          <marker id={arrowId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--cobalt, #3158c9)" /></marker>
+          <marker id={arrowId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent-bright)" /></marker>
         </defs>
-        <rect width={imageWidth} height={imageHeight} fill="var(--cobalt, #3158c9)" opacity="0.34" mask={`url(#${maskId})`} />
-        {simpleRectangle && box && <rect x={box.x * imageWidth} y={box.y * imageHeight} width={box.width * imageWidth} height={box.height * imageHeight} fill="none" stroke="var(--cobalt, #3158c9)" strokeWidth="2" vectorEffect="non-scaling-stroke" />}
+        <rect width={imageWidth} height={imageHeight} fill="var(--accent-bright)" opacity="0.34" mask={`url(#${maskId})`} />
+        {simpleRectangle && box && <rect x={box.x * imageWidth} y={box.y * imageHeight} width={box.width * imageWidth} height={box.height * imageHeight} fill="none" stroke="var(--accent-bright)" strokeWidth="2" vectorEffect="non-scaling-stroke" />}
         {guide && <>
           <g className="selection-movement-reference" transform={guide.origin}>
             <path d={`M ${-guide.radius} 0 H ${guide.radius} M 0 ${-guide.radius} V ${guide.radius}`} vectorEffect="non-scaling-stroke" />
@@ -222,11 +215,11 @@ export function SelectionSurface({ region, imageUrl, maskUrl, tool, radius, inte
             <line x1="0" y1={guide.radius} x2="0" y2={-guide.radius} vectorEffect="non-scaling-stroke" markerEnd={`url(#${arrowId})`} />
           </g>
         </>}
-        {showDirection && anchor && <line x1={anchor.x * imageWidth} y1={anchor.y * imageHeight} x2={endpoint.x * imageWidth} y2={endpoint.y * imageHeight} stroke="var(--cobalt, #3158c9)" strokeWidth="2" vectorEffect="non-scaling-stroke" markerEnd={`url(#${arrowId})`} />}
+        {showDirection && anchor && <line x1={anchor.x * imageWidth} y1={anchor.y * imageHeight} x2={endpoint.x * imageWidth} y2={endpoint.y * imageHeight} stroke="var(--accent-bright)" strokeWidth="2" vectorEffect="non-scaling-stroke" markerEnd={`url(#${arrowId})`} />}
       </svg>}
-      {size && showPivot && anchor && <button className="selection-gizmo selection-gizmo--pivot" type="button" aria-label="Move motion pivot" style={{ left: `${anchor.x * 100}%`, top: `${anchor.y * 100}%` }}
+      {size && showPivot && anchor && <button className="selection-gizmo" type="button" aria-label="Move motion pivot" style={{ left: `${anchor.x * 100}%`, top: `${anchor.y * 100}%` }}
         onPointerDown={event => { event.stopPropagation(); down(event, SURFACE_INTERACTION.PIVOT) }} onKeyDown={event => keyboard(event, SURFACE_INTERACTION.PIVOT)}>+</button>}
-      {size && showDirection && endpoint && endpoint.x >= 0 && endpoint.x <= 1 && endpoint.y >= 0 && endpoint.y <= 1 && <button className="selection-gizmo selection-gizmo--direction" type="button" aria-label="Move motion direction" style={{ left: `${endpoint.x * 100}%`, top: `${endpoint.y * 100}%` }}
+      {size && showDirection && endpoint && endpoint.x >= 0 && endpoint.x <= 1 && endpoint.y >= 0 && endpoint.y <= 1 && <button className="selection-gizmo" type="button" aria-label="Move motion direction" style={{ left: `${endpoint.x * 100}%`, top: `${endpoint.y * 100}%` }}
         onPointerDown={event => { event.stopPropagation(); down(event, SURFACE_INTERACTION.DIRECTION) }} onKeyDown={event => keyboard(event, SURFACE_INTERACTION.DIRECTION)}>↗</button>}
       {size && simpleRectangle && box && interaction === SURFACE_INTERACTION.MOVE && <button className="selection-gizmo" type="button" aria-label="Move rectangle selection" style={{ left: `${(box.x + box.width / 2) * 100}%`, top: `${(box.y + box.height / 2) * 100}%` }}
         onPointerDown={event => { event.stopPropagation(); down(event, SURFACE_INTERACTION.MOVE) }} onKeyDown={event => keyboard(event, SURFACE_INTERACTION.MOVE)}>↔</button>}

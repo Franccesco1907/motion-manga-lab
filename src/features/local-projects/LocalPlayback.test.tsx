@@ -397,3 +397,10 @@ it.each([0, -1, NaN, Infinity])('ignores invalid editor aspect ratio %s without 
   expect(view.container.querySelector('[style]')).toBeNull()
   expect(load).not.toHaveBeenCalled()
 })
+
+it.each([undefined, 4 / 3])('renders the picture before the player controls (frame ratio %s)', ratio => {
+  render(<LocalPlayback name="page" originalUrl="blob:original" loadVideo={vi.fn()} frameAspectRatio={ratio} />)
+  const controls = screen.getByRole('button', { name: 'Play' })
+  expect(screen.getByRole('img').compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(screen.getByLabelText('Animated page: page').compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
