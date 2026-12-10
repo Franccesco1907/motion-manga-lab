@@ -22,7 +22,7 @@ export function PageThumbnail({ project, client }: PageThumbnailProps) {
   }, [client, project.id])
 
   return <span className="page-card__thumbnail" aria-hidden="true">
-    {!thumbnail?.ready && <span className="page-card__placeholder">{thumbnail?.failed ? 'Preview unavailable' : 'Loading preview…'}</span>}
+    {!thumbnail?.ready && <span>{thumbnail?.failed ? 'Preview unavailable' : 'Loading preview…'}</span>}
     {thumbnail?.url && !thumbnail.failed && <img src={thumbnail.url} alt="" hidden={!thumbnail.ready} width={project.width} height={project.height}
       onLoad={() => setThumbnail({ ...thumbnail, ready: true })}
       onError={() => setThumbnail({ ...thumbnail, ready: false, failed: true })} />}

@@ -1,0 +1,16 @@
+.auth__card {
+  width: min(100%, 30rem);
+  margin: var(--space-7) auto 0;
+  padding: var(--space-6) clamp(var(--space-4), 6vw, var(--space-6));
+  box-shadow: var(--shadow-raised);
+}
+
+.auth__mark {
+  margin-bottom: var(--space-4);
+}
+
+.auth__card form button,
+.auth__card > button {
+  width: 100%;
+  margin-top: var(--space-4);
+}

@@ -1,12 +1,59 @@
+/* Foundation: tokens, base, and the primitives every screen reuses.
+   Element defaults live under :where(.local-projects), the root of every screen except the research reader, so the reader keeps its own values. */
 :root {
-  --paper: #fafbfc;
-  --workspace: #e9edf2;
-  --ink: #20252b;
-  --cobalt: #3158c9;
-  --muted: #5b6471;
-  --line: #cdd4de;
+  color-scheme: light;
+  --ground: #e8edf3;
+  --paper: #f5f8fb;
+  --ink: #161b23;
+  --ink-muted: #5c6877;
+  --line: #cbd3dd;
+  --control-line: #6f7b8a;
+  --stage: #101620;
+  --stage-edge: #293342;
+  --stage-line: #6b7890;
+  --on-stage: #e8edf3;
+  --on-stage-muted: #bac4d0;
+  --accent: #5143c7;
+  --accent-strong: #4336b0;
+  --accent-bright: #7564ff;
+  --accent-soft: #c9c2ff;
+  --accent-tint: #e4e1fb;
+  --danger: #a8261d;
+  --danger-tint: #fbe9e7;
+  --success: #1d6b43;
+  --success-tint: #e3f3ea;
+  --warning: #7a5200;
+  --warning-tint: #fbf0d9;
+  --font-display: Charter, "Bitstream Charter", "Sitka Text", Cambria, serif;
+  --font-body: "Segoe UI Variable Text", "Avenir Next", Avenir, system-ui, sans-serif;
+  --font-utility: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  /* Spacing, 4px grid. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.5rem;
+  --space-7: 4rem;
+  /* Type scale. */
+  --text-xs: 0.75rem;
+  --text-s: 0.875rem;
+  --text-m: 1rem;
+  --text-l: 1.1875rem;
+  --text-xl: 1.5rem;
+  --text-2xl: clamp(2.1rem, 1.5rem + 2.4vw, 3rem);
+  /* Radius, shadow, control size, page measure and feedback motion. */
+  --radius-1: 0.25rem;
+  --radius-2: 0.5rem;
+  --shadow-raised: 0 0.0625rem 0.125rem rgb(22 27 35 / 8%), 0 1rem 2.5rem rgb(22 27 35 / 8%);
+  --control: 2.75rem;
+  --gutter: clamp(1rem, 4vw, 3rem);
+  --page: 80rem;
+  --measure: 40rem;
+  --press: 0.98;
+  --feedback: color 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out, opacity 120ms ease-out, transform 120ms ease-out;
   color: var(--ink);
-  background: var(--workspace);
+  background: var(--ground);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -20,13 +67,826 @@ body {
   margin: 0;
   min-width: min(320px, 100%);
   min-height: 100vh;
+  background: linear-gradient(90deg, rgb(90 102 119 / 7%) 1px, transparent 1px) 0 0 / 4rem 100%;
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 
 img {
   max-width: 100%;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:focus-visible:where(:not([tabindex="-1"], .reader-page *)) {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+:where(.application-header, .account-navigation, .local-projects) {
+  font-family: var(--font-body);
+  line-height: 1.55;
+}
+
+/* Page frame: every non-reader screen is one centred column. */
+.local-projects {
+  width: 100%;
+  max-width: calc(var(--page) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: var(--space-6) var(--gutter) var(--space-7);
+  overflow-wrap: anywhere;
+}
+
+:where(.local-projects) [hidden] {
+  display: none !important;
+}
+
+/* Type */
+:where(.local-projects) :is(h1, h2, h3) {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+:where(.local-projects) h1 {
+  font-size: var(--text-2xl);
+  letter-spacing: -0.035em;
+}
+
+:where(.local-projects) h2 {
+  font-size: var(--text-xl);
+}
+
+:where(.local-projects) h3 {
+  font-size: var(--text-l);
+}
+
+:where(.local-projects) p {
+  margin: 0 0 var(--space-3);
+}
+
+:where(.local-projects) a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+:where(.local-projects) small {
+  font: var(--text-xs) / 1.4 var(--font-utility);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+.kicker {
+  margin: 0 0 var(--space-2);
+  color: var(--accent);
+  font: 600 var(--text-xs) / 1.4 var(--font-utility);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.help {
+  color: var(--ink-muted);
+  font-size: var(--text-s);
+}
+
+.lead {
+  max-width: var(--measure);
+  color: var(--ink-muted);
+}
+
+.lead-page {
+  font-size: var(--text-l);
+}
+
+/* Surfaces */
+.panel {
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--paper);
+}
+
+.stage {
+  --b-bg: transparent;
+  --b-fg: var(--on-stage);
+  --b-line: var(--stage-line);
+  --b-hover: var(--stage-edge);
+  --b-hover-line: var(--accent-soft);
+  color: var(--on-stage);
+  background: var(--stage);
+}
+
+.stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-block: 1px solid var(--stage-edge);
+}
+
+.stage :focus-visible:where(:not([tabindex="-1"])) {
+  outline-color: var(--accent-soft);
+}
+
+/* Controls and notices on the stage: disabled stays legible. */
+.stage :is(button, .button):disabled {
+  border-color: var(--stage-line);
+  color: var(--on-stage-muted);
+  background: transparent;
+}
+
+.stage [role="status"]:not(.callout) {
+  color: var(--on-stage-muted);
+}
+
+:where(.local-projects) fieldset {
+  min-width: 0;
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-1);
+}
+
+:where(.local-projects) legend {
+  padding-inline: var(--space-2);
+  font-weight: 600;
+}
+
+/* Buttons: bare buttons are secondary. Variants only set the --b-* properties. */
+.button,
+:where(.local-projects) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--b-line, var(--control-line));
+  border-radius: var(--radius-1);
+  color: var(--b-fg, var(--ink));
+  background: var(--b-bg, var(--paper));
+  font-size: var(--text-s);
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+  transition: var(--feedback);
+}
+
+.button-primary {
+  --b-bg: var(--accent);
+  --b-fg: #fff;
+  --b-line: var(--accent);
+  --b-hover: var(--accent-strong);
+  --b-hover-line: var(--accent-strong);
+}
+
+.button-quiet {
+  --b-bg: transparent;
+  --b-line: transparent;
+  --b-fg: var(--accent);
+  --b-hover-line: transparent;
+}
+
+.button-danger {
+  --b-fg: var(--danger);
+  --b-line: var(--danger);
+  --b-hover: var(--danger-tint);
+  --b-hover-line: var(--danger);
+}
+
+:where(.local-projects) button[aria-pressed="true"] {
+  --b-bg: var(--accent-tint);
+  --b-fg: var(--accent);
+  --b-line: var(--accent);
+  font-weight: 700;
+}
+
+:where(.local-projects) button:disabled {
+  border: 1px dashed var(--control-line);
+  color: var(--ink-muted);
+  background: var(--ground);
+  font-weight: 400;
+  cursor: not-allowed;
+}
+
+.button-quiet:disabled {
+  border-style: solid;
+  border-color: transparent;
+  background: transparent;
+}
+
+.button:not(:disabled):active,
+:where(.local-projects) button:not(:disabled):active {
+  transform: scale(var(--press));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button:not(:disabled):hover,
+  :where(.local-projects) button:not(:disabled):hover {
+    border-color: var(--b-hover-line, var(--b-line, var(--accent)));
+    background: var(--b-hover, var(--accent-tint));
+  }
+
+  .tabs button:not(:disabled, [aria-pressed="true"]):hover {
+    border-bottom-color: var(--control-line);
+    color: var(--ink);
+    background: transparent;
+  }
+
+  .consent:not(:has(:checked)):hover {
+    border-color: var(--accent);
+  }
+
+  .segmented button:not([aria-pressed="true"]):hover {
+    background: var(--ground);
+  }
+
+  .stage .segmented button:not(:disabled, [aria-pressed="true"]):hover {
+    background: var(--stage-edge);
+  }
+}
+
+.stage .button-primary {
+  --b-line: var(--accent-soft);
+}
+
+/* Fields */
+:where(.local-projects) label {
+  display: block;
+  margin-block: var(--space-3);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+:where(.local-projects) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) {
+  display: block;
+  width: 100%;
+  min-height: var(--control);
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-1);
+  color: var(--ink);
+  background: var(--paper);
+  font-size: var(--text-m);
+  font-weight: 400;
+  transition: var(--feedback);
+}
+
+:where(.local-projects) :is(input, select):disabled {
+  border-style: dashed;
+  color: var(--ink-muted);
+  background: transparent;
+}
+
+/* A value to copy, shown whole: it wraps and grows to its content instead of scrolling. */
+:where(.local-projects) textarea[readonly] {
+  font-family: var(--font-utility);
+  font-size: var(--text-s);
+  background: var(--accent-tint);
+  resize: none;
+  field-sizing: content;
+}
+
+:where(.local-projects) :is(input[type="checkbox"], input[type="radio"]) {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+:where(.local-projects) label:has(> input[type="checkbox"]) {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-height: var(--control);
+  padding-block: var(--space-2);
+  line-height: 1.4;
+}
+
+:where(.local-projects) input[type="range"] {
+  display: block;
+  width: 100%;
+  min-height: var(--control);
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+:where(.local-projects) input[type="file"] {
+  display: block;
+  width: 100%;
+  margin: var(--space-1) 0 var(--space-3);
+  /* The browser's caption beside the button is cut in the middle when it does not fit; the smaller size keeps it whole. */
+  font-size: var(--text-xs);
+}
+
+:where(.local-projects) input::file-selector-button {
+  min-height: var(--control);
+  margin-right: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-1);
+  color: var(--ink);
+  background: var(--paper);
+  font: 600 var(--text-s) / 1.25 var(--font-body);
+  cursor: pointer;
+}
+
+/* Callouts: role="alert" is a danger callout by itself; role="status" stays quiet unless it carries .callout. */
+.callout,
+:where(.local-projects) [role="alert"] {
+  --tone: var(--accent);
+  --tone-tint: var(--accent-tint);
+  --glyph: "i";
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-block: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--tone);
+  border-inline-start-width: 0.25rem;
+  border-radius: var(--radius-1);
+  color: var(--ink);
+  background: var(--tone-tint);
+  font-size: var(--text-s);
+  line-height: 1.5;
+}
+
+.callout::before,
+:where(.local-projects) [role="alert"]::before {
+  content: var(--glyph) / "";
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--tone);
+  font: 700 var(--text-xs) / 1 var(--font-utility);
+}
+
+:where(.local-projects) [role="alert"] {
+  --tone: var(--danger);
+  --tone-tint: var(--danger-tint);
+  --glyph: "!";
+}
+
+.callout-success {
+  --tone: var(--success);
+  --tone-tint: var(--success-tint);
+  --glyph: "✓";
+}
+
+.callout-warning {
+  --tone: var(--warning);
+  --tone-tint: var(--warning-tint);
+  --glyph: "!";
+}
+
+:where(.local-projects) [role="status"]:not(.callout) {
+  color: var(--ink-muted);
+  font-size: var(--text-s);
+}
+
+:where(.local-projects) [role="status"]:empty {
+  margin: 0;
+}
+
+.badge {
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  padding: 0.125rem var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-1);
+  color: var(--ink-muted);
+  font: 600 0.6875rem / 1.5 var(--font-utility);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.badge-success {
+  border-color: var(--success);
+  color: var(--success);
+  background: var(--success-tint);
+}
+
+.badge-success::before {
+  content: "";
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+/* Tab strip: underlined text buttons with aria-pressed. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  margin-block: var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs button {
+  margin-bottom: -1px;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--ink-muted);
+  background: transparent;
+  font-size: var(--text-m);
+}
+
+.tabs button[aria-pressed="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
+
+.tabs button:disabled {
+  font-weight: 400;
+  cursor: not-allowed;
+}
+
+/* Segmented control: one bordered group of aria-pressed buttons. */
+.segmented {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+}
+
+.segmented button {
+  min-height: var(--control);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: 0;
+  color: var(--ink-muted);
+  background: transparent;
+  font-size: var(--text-s);
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--feedback);
+}
+
+.segmented button + button {
+  border-left: 1px solid var(--line);
+}
+
+.segmented button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-tint);
+  box-shadow: inset 0 -0.1875rem 0 var(--accent);
+  font-weight: 700;
+}
+
+.segmented button:disabled {
+  color: var(--ink-muted);
+  background: var(--ground);
+  font-style: italic;
+  font-weight: 400;
+  cursor: not-allowed;
+}
+
+.segmented button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Segmented control on the stage. */
+.stage .segmented {
+  border-color: var(--stage-line);
+  background: transparent;
+}
+
+.stage .segmented button {
+  color: var(--on-stage);
+}
+
+.stage .segmented button + button {
+  border-left-color: var(--stage-edge);
+}
+
+.stage .segmented button[aria-pressed="true"] {
+  color: var(--accent-soft);
+  background: var(--stage-edge);
+  box-shadow: inset 0 -0.1875rem 0 var(--accent-soft);
+}
+
+.stage .segmented button:disabled {
+  color: var(--on-stage-muted);
+  background: transparent;
+}
+
+/* Group: a titled block of a form screen. On wide screens the title and its help sit in a left column and the controls in the right one.
+   A fieldset may be a group: its legend floats so that it is an ordinary grid item. */
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-5) 0 var(--space-6);
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.group > :is(h3, legend) {
+  float: left;
+  margin: 0;
+  padding: 0;
+  font: 500 var(--text-l) / 1.2 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.group > .help {
+  margin: 0;
+}
+
+.group__body {
+  min-width: 0;
+}
+
+.group__body > :first-child {
+  margin-top: 0;
+}
+
+.group__body > :last-child {
+  margin-bottom: 0;
+}
+
+@media (min-width: 48rem) {
+  .group {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: var(--space-6);
+  }
+
+  .group > :not(.group__body) {
+    grid-column: 1;
+  }
+
+  .group__body {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+}
+
+/* A field and its button on one line; it wraps under a phone-width. */
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-block: var(--space-3);
+}
+
+.field-row > label {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+
+.field-row > button {
+  flex: none;
+}
+
+/* A status line with one quiet action beside it. The gap separates message and action only where they share a row,
+   and only while there is a message; the action's negative margin then leaves its box against the message. */
+.status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-block: var(--space-2) var(--space-3);
+}
+
+.status-bar:has(> p:not(:empty)) {
+  column-gap: var(--space-4);
+}
+
+.status-bar > p {
+  flex: 1 1 10rem;
+  margin: 0;
+}
+
+.status-bar > p:empty {
+  flex: none;
+}
+
+/* The quiet button's text, not its padding, sits on the content edge. Its focus ring stays inside the box,
+   where the edge of a phone screen cannot cut it. */
+.status-bar > button {
+  margin-left: calc(-1 * var(--space-4));
+  outline-offset: -3px;
+}
+
+/* A row of actions: the danger action goes to the far end. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.actions > .button-danger {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 30rem) {
+  .field-row > button {
+    flex: 1 1 100%;
+  }
+
+  .actions > button {
+    flex: 1 1 100%;
+  }
+}
+
+/* A consent checkbox: its label is a bordered row that turns to the accent when ticked. */
+.consent {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  font-size: var(--text-m);
+  cursor: pointer;
+  transition: var(--feedback);
+}
+
+.consent > input {
+  margin-top: 0.125rem;
+}
+
+.consent:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.consent:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.consent > input:focus-visible {
+  outline: 0;
+}
+
+/* Reading stage: a stage with a title, the page, and a pager under the page. */
+.reading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5) var(--space-5) 0;
+  border-radius: var(--radius-2);
+}
+
+.reading .local-playback {
+  --playback-pad: 0;
+}
+
+@media (max-width: 40rem) {
+  .reading {
+    padding-inline: var(--space-3);
+  }
+}
+
+.reading > :is(h2, h3) {
+  margin: 0;
+}
+
+/* The page fits the window, but is never shown narrower than on a phone: in a short window, or for a tall strip,
+   it keeps its width and the screen scrolls. --page-ratio (width / height) comes from the component. */
+.reading__page {
+  --page-fit: max(var(--page-cap, 80vh), 30rem, calc(20rem / var(--page-ratio, 1)));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.reading__page > :is(h2, h4) {
+  margin: 0;
+  color: var(--on-stage-muted);
+  font: 600 var(--text-xs) / 1.4 var(--font-utility);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.reading__page > img {
+  max-height: var(--page-fit);
+  margin-inline: auto;
+  object-fit: contain;
+}
+
+.reading__page > p {
+  margin: 0;
+  font-size: var(--text-s);
+  text-align: center;
+}
+
+.pager {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--stage-edge);
+}
+
+.pager > p {
+  margin: 0;
+  font: 600 var(--text-xs) / 1.4 var(--font-utility);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.pager > button {
+  min-height: 3rem;
+  padding-inline: var(--space-3);
+  overflow-wrap: normal;
+}
+
+/* Narrow phones: the counter takes its own row above the two buttons. */
+@media (max-width: 24rem) {
+  .pager {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pager > p {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+
+/* Brand mark: the favicon in CSS. */
+.brand-mark {
+  position: relative;
+  flex: none;
+  display: block;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-1);
+  background: var(--stage);
+}
+
+.brand-mark::after {
+  content: "";
+  position: absolute;
+  inset: 0.5rem 0.4375rem auto;
+  height: 0.25rem;
+  border-radius: 1px;
+  background: var(--accent-bright);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --feedback: none;
+    --press: 1;
+  }
+}
+
+@media (forced-colors: active) {
+  .brand-mark,
+  .callout::before,
+  :where(.local-projects) [role="alert"]::before {
+    border: 1px solid CanvasText;
+    forced-color-adjust: none;
+  }
+
+  :where(.local-projects) button[aria-pressed="true"],
+  .tabs button[aria-pressed="true"],
+  .segmented button[aria-pressed="true"] {
+    text-decoration: underline;
+  }
+
+  .tabs button[aria-pressed="true"] {
+    border-bottom-color: Highlight;
+  }
 }
