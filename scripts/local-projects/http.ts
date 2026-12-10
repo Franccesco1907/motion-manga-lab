@@ -21,7 +21,7 @@ export function assertLocalBoundary(boundary: LocalBoundary) {
   }
 }
 
-function json(res: ServerResponse, status: number, value: unknown) {
+export function json(res: ServerResponse, status: number, value: unknown) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(value))
 }
 async function body(req: IncomingMessage, maxBytes: number) {

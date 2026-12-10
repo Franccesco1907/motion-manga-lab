@@ -9,8 +9,8 @@ import { LOCAL_IMAGE_MIME, type LocalProject } from '../../src/features/local-pr
 sharp.block({ operation: ['VipsForeignLoadSvg'] })
 
 export const LOCAL_LIMITS = { maxBytes: 10 * 1024 * 1024, maxPixels: 20_000_000 } as const
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
-const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
+export const isUuid = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value)
+export const sha256 = (data: string | Buffer) => createHash('sha256').update(data).digest('hex')
 const displayName = (name: string) => Array.from(name.replace(/[/\\]/g, '_'), char => {
   const code = char.charCodeAt(0)
   return code < 32 || code === 127 ? '_' : char
@@ -70,7 +70,7 @@ export class LocalProjectStore {
     this.maxPixels = limits.maxPixels ?? LOCAL_LIMITS.maxPixels
   }
 
-  private async initialize() {
+  async ensureRoot() {
     try {
       await mkdir(this.root, { recursive: true, mode: 0o700 })
       const info = await lstat(this.root)
@@ -78,14 +78,12 @@ export class LocalProjectStore {
     } catch { throw unavailable() }
   }
 
-  async ensureRoot() { await this.initialize() }
-
   async import(input: Buffer, name: string): Promise<LocalProject> {
     if (this.importing) throw new LocalProjectError('busy', 'Another local import is running. Try again when it finishes.', 409)
     this.importing = true
     let staging: string | undefined
     try {
-      await this.initialize()
+      await this.ensureRoot()
       if (input.length > this.maxBytes) throw new LocalProjectError('upload_too_large', 'Image exceeds the local upload byte limit.', 413)
       const bytes = Buffer.from(input)
       rejectAnimation(bytes)
@@ -107,7 +105,7 @@ export class LocalProjectStore {
       staging = join(this.root, `.import-${id}`)
       await mkdir(staging, { mode: 0o700 })
       await writeFile(join(staging, 'original'), bytes, { flag: 'wx', mode: 0o600 })
-      await writeFile(join(staging, 'project.json'), JSON.stringify({ project, sha256: digest(bytes) }), { flag: 'wx', mode: 0o600 })
+      await writeFile(join(staging, 'project.json'), JSON.stringify({ project, sha256: sha256(bytes) }), { flag: 'wx', mode: 0o600 })
       await rename(staging, join(this.root, id))
       staging = undefined
       return project
@@ -121,7 +119,7 @@ export class LocalProjectStore {
   }
 
   private async record(id: string): Promise<StoredProject> {
-    if (!UUID.test(id)) throw missing()
+    if (!isUuid(id)) throw missing()
     try {
       const folder = join(this.root, id)
       if (!(await lstat(folder)).isDirectory()) throw missing()
@@ -140,10 +138,10 @@ export class LocalProjectStore {
   }
 
   async list(): Promise<LocalProject[]> {
-    await this.initialize()
+    await this.ensureRoot()
     try {
       const projects: LocalProject[] = []
-      for (const id of await readdir(this.root)) if (UUID.test(id)) {
+      for (const id of await readdir(this.root)) if (isUuid(id)) {
         try { projects.push((await this.record(id)).project) }
         catch (error) { if (!(error instanceof LocalProjectError) || error.code !== 'not_found') throw error }
       }
@@ -152,11 +150,11 @@ export class LocalProjectStore {
   }
 
   async original(id: string): Promise<{ project: LocalProject; bytes: Buffer }> {
-    await this.initialize()
+    await this.ensureRoot()
     const record = await this.record(id)
     try {
       const bytes = await readFile(join(this.root, id, 'original'))
-      if (digest(bytes) !== record.sha256) throw missing()
+      if (sha256(bytes) !== record.sha256) throw missing()
       return { project: record.project, bytes }
     } catch (error) { if (error instanceof LocalProjectError) throw error; throw unavailable() }
   }

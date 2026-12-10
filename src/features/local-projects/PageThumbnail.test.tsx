@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { PageThumbnail } from './PageThumbnail'
 import type { LocalProject } from './contracts'
+import { deferred } from '../../test/deferred'
 
 const project: LocalProject = { id: 'page-a', name: 'page.png', mimeType: 'image/png', width: 200, height: 300, byteLength: 10, createdAt: '2026-10-13T00:00:00Z' }
 const blob = new Blob(['page'], { type: 'image/png' })
@@ -10,11 +11,6 @@ const revoke = vi.fn()
 const originalCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL')
 const originalRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL')
 function client() { return { list: vi.fn(), create: vi.fn(), original: vi.fn().mockResolvedValue(blob) } }
-function deferred<T>() {
-  let resolve!: (value: T) => void
-  const promise = new Promise<T>(yes => { resolve = yes })
-  return { promise, resolve }
-}
 beforeEach(() => {
   create.mockReset().mockImplementation(() => `blob:thumb-${create.mock.calls.length}`)
   revoke.mockReset()

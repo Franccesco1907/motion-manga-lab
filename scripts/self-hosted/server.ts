@@ -10,9 +10,9 @@ import { StorageAdmission,type OwnerStorageLimits } from './quota.ts'
 import { LocalProjectError } from '../local-projects/store.ts'
 import { assertPrivateStorage } from './storage-boundary.ts'
 import { object } from '../local-projects/draft-validation.ts'
+import { json } from '../local-projects/http.ts'
 interface ServiceOptions { root: string; staticRoot: string; publicOrigin?: string;ownerLimits?:OwnerStorageLimits }
 const MIME: Record<string,string> = { js:'text/javascript', css:'text/css', png:'image/png', webp:'image/webp', jpg:'image/jpeg', jpeg:'image/jpeg', svg:'image/svg+xml', woff:'font/woff', woff2:'font/woff2', html:'text/html' }
-function json(res:ServerResponse,status:number,value:unknown){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(value))}
 async function body(req:IncomingMessage){
   if(req.headers['content-type']?.split(';')[0].trim()!=='application/json')throw new LocalProjectError('unsupported_content_type','Send account and sharing requests as JSON.',415)
   const chunks:Buffer[]=[];let size=0

@@ -4,6 +4,7 @@ const PREFIX = 'motion-manga-raw-draft:'
 export const SELECTION_TOOL = { RECTANGLE: 'rectangle', ADD: 'add', ERASE: 'erase' } as const
 export type SelectionTool = (typeof SELECTION_TOOL)[keyof typeof SELECTION_TOOL]
 export function finiteRaw(raw: string) { return raw.trim() && Number.isFinite(Number(raw)) ? Number(raw) : undefined }
+export const roundedRaw = (value: number) => String(Number(value.toFixed(6)))
 const MOTION_FIELDS = ['anchorX', 'anchorY', 'dx', 'dy', 'angle', 'start', 'duration', 'cycles', 'period', 'pause', 'wristInfluence'] as const
 const SELECTION_FIELDS = ['x', 'y', 'width', 'height'] as const
 const FACTOR_FIELDS = ['scale', 'scaleX', 'scaleY'] as const

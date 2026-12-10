@@ -7,6 +7,7 @@ import { Reader } from './features/reader/Reader'
 import { guestClient } from './features/sharing/share-client'
 import { localProjectClient } from './features/local-projects/local-project-client'
 import { accountClient } from './features/accounts/account-client'
+import { deferred } from './test/deferred'
 import { resetPrivateSession } from './features/accounts/private-session'
 import {
   DESCRIPTION_REVIEW,
@@ -21,12 +22,6 @@ const APPROVED_SPANISH_DESCRIPTIONS = [
   'Pepper pone una mano frente a Carrot, que estira las patas hacia una escoba resplandeciente sobre el caldero, y dice: «¡NO! Ni se te ocurra.»',
   'Carrot aterriza con las patas delanteras sobre la escoba que cruza el caldero y el líquido salpica con un «SPLASH». Pepper aparece parcialmente oculta a la izquierda.',
 ] as const
-
-interface DeferredPromise {
-  promise: Promise<void>
-  reject: (reason?: unknown) => void
-  resolve: () => void
-}
 
 interface AnimateRecord {
   animation: MockAnimation
@@ -134,17 +129,6 @@ const originalDecode = Object.getOwnPropertyDescriptor(
   HTMLImageElement.prototype,
   'decode',
 )
-
-function deferredPromise(): DeferredPromise {
-  let resolve: () => void = () => {}
-  let reject: (reason?: unknown) => void = () => {}
-  const promise = new Promise<void>((resolvePromise, rejectPromise) => {
-    resolve = resolvePromise
-    reject = rejectPromise
-  })
-
-  return { promise, reject, resolve }
-}
 
 function currentObserver() {
   const observer = MockIntersectionObserver.instances.at(-1)
@@ -394,8 +378,8 @@ describe('reader baseline', () => {
 
 describe('approved panel treatment', () => {
   it('uses the exact observer options and waits for image decode', async () => {
-    const firstDecode = deferredPromise()
-    const otherDecode = deferredPromise()
+    const firstDecode = deferred()
+    const otherDecode = deferred()
     const decode = vi
       .fn()
       .mockReturnValueOnce(firstDecode.promise)

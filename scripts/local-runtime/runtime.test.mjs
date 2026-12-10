@@ -10,7 +10,7 @@ import { acquireStoreLock } from './store-lock.mjs'
 import { firstAccount, startLocal } from './startup.mjs'
 
 const roots = []
-afterEach(async () => { vi.restoreAllMocks(); for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true }) })
+afterEach(async () => { for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true }) })
 async function fixture() {
   const home = await mkdtemp(join(tmpdir(), 'mml-runtime-')); roots.push(home)
   const project = join(home, 'checkout'); await mkdir(project)

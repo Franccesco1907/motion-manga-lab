@@ -7,7 +7,7 @@ export interface LocalProjectClient {
   original: (id: string, signal?: AbortSignal) => Promise<Blob>
 }
 
-const BASE = '/api/local-projects'
+export const BASE = '/api/local-projects'
 const UNAVAILABLE = 'Local service unavailable. Start npm run dev on this machine, then retry. Build and preview do not provide local project storage.'
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const responseEpochs = new WeakMap<Response, number>()
@@ -16,7 +16,7 @@ function validateEpoch(response: Response) {
   if (epoch !== undefined && epoch !== getPrivateSession().epoch) throw new Error('Workspace session changed. Reopen the page after signing in.')
 }
 
-function record(value: unknown): value is Record<string, unknown> {
+export function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 

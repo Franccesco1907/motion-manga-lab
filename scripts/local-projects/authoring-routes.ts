@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { LOCAL_ASSISTANCE_MODE, type LocalAssistanceCapabilities, type LocalAssistanceJob, type LocalAssistanceMode, type LocalDraft, type LocalRenderArtifact, type LocalRenderJob } from '../../src/features/local-projects/contracts.ts'
-import { object, revision } from './draft-validation.ts'
+import { revision } from './draft-validation.ts'
 import { EditingStore, type SnapshotRenderer } from './editing-store.ts'
 import { LocalProjectError, type LocalProjectStore } from './store.ts'
 
@@ -116,7 +116,7 @@ export async function authoringRoute(context: RouteContext): Promise<boolean> {
   if (mask && method === 'GET') { bytes({ ...(await assistance().readMask(mask[1], mask[2], mask[3])), mimeType: 'image/png' }); return true }
   const render = /^\/([^/]+)\/render$/.exec(path)
   if (render && method === 'POST') {
-    const value = object(await input()), saved = await editing.getDraft(render[1])
+    const value = await input(), saved = await editing.getDraft(render[1])
     if (revision(value.expectedRevision) !== saved.revision) throw new LocalProjectError('stale_revision', 'Save or reload the current draft before rendering.', 409)
     const original = await originals.original(render[1])
     json(202, { job: await renderer().start(render[1], saved, original.bytes) }); return true

@@ -1,15 +1,13 @@
 import type { LocalAssistanceCapabilities, LocalAssistanceJob, LocalAssistanceMode, LocalChapter, LocalDraft, LocalRenderArtifact, LocalRenderJob, LocalSnapshot } from './contracts'
 import { isLocalDraft } from './draft-editing'
-import { localJson, localRequest, privateBlob } from './local-project-client'
+import { BASE, localJson, localRequest, privateBlob } from './local-project-client'
 
-const BASE = '/api/local-projects'
 const idPath = (id: string) => {
   if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error('Invalid local resource ID.')
   return encodeURIComponent(id)
 }
 function object(value: unknown): value is Record<string, unknown> { return typeof value === 'object' && value !== null }
-function revisionQuery(revision?: number) {
-  if (revision === undefined) return ''
+function revisionQuery(revision: number) {
   if (!Number.isSafeInteger(revision) || revision < 0) throw new Error('Invalid reading snapshot revision.')
   return `?revision=${revision}`
 }
@@ -94,8 +92,8 @@ export const authoringClient = {
       { chapterId: chapter.id, expectedChapterRevision: chapter.revision, reviewed: true, ...(snapshot ? { expectedRevision: snapshot.revision } : {}) }, snapshot ? 'PUT' : 'POST')).snapshot)
   },
   async unpublish(snapshot: LocalSnapshot) { await data(`/snapshots/${idPath(snapshot.id)}`, undefined, { expectedRevision: snapshot.revision }, 'DELETE') },
-  snapshotPoster: (snapshotId: string, pageId: string, signal?: AbortSignal, revision?: number) => blob(`/snapshots/${idPath(snapshotId)}/pages/${idPath(pageId)}/poster${revisionQuery(revision)}`, signal),
-  snapshotVideo: (snapshotId: string, pageId: string, signal?: AbortSignal, revision?: number) => blob(`/snapshots/${idPath(snapshotId)}/pages/${idPath(pageId)}/video${revisionQuery(revision)}`, signal),
+  snapshotPoster: (snapshotId: string, pageId: string, signal: AbortSignal | undefined, revision: number) => blob(`/snapshots/${idPath(snapshotId)}/pages/${idPath(pageId)}/poster${revisionQuery(revision)}`, signal),
+  snapshotVideo: (snapshotId: string, pageId: string, signal: AbortSignal | undefined, revision: number) => blob(`/snapshots/${idPath(snapshotId)}/pages/${idPath(pageId)}/video${revisionQuery(revision)}`, signal),
 }
 
 export type AuthoringClient = typeof authoringClient

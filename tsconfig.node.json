@@ -11,9 +11,7 @@
     "module": "nodenext",
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
-    "moduleDetection": "force",
     "noEmit": true,
-    "noUncheckedSideEffectImports": true,
 
     /* Linting */
     "noUnusedLocals": true,
@@ -21,5 +19,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "eslint.config.js", "scripts/local-projects/**/*.ts", "scripts/self-hosted/**/*.ts"]
+  "include": ["vite.config.ts", "scripts/local-projects/**/*.ts", "scripts/self-hosted/**/*.ts"]
 }

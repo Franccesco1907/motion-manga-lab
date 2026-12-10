@@ -1,10 +1,9 @@
 import { LOCAL_DRAFT_SCHEMA, type LocalDraft, type NormalizedPoint, type RawMotion } from './contracts'
-import { finiteRaw, selectMotion, updateRegion } from './draft-editing'
+import { finiteRaw, roundedRaw as rounded, selectMotion, updateRegion } from './draft-editing'
 
 export const EDITOR_PRESET = { SWAY: 'rotate', PULSE: 'scale', MOVE: 'translate' } as const
 export type EditorPreset = (typeof EDITOR_PRESET)[keyof typeof EDITOR_PRESET]
 export const PRESET_LABELS = { rotate: 'Rotate / sway', scale: 'Pulse / scale', translate: 'Move' } as const
-const rounded = (value: number) => String(Number(value.toFixed(6)))
 const presetDuration = (scene: number, speed: number) => Math.min(scene, speed <= 1 ? 2 : speed >= 3 ? .6 : 1.2)
 function sceneDuration(draft: LocalDraft) {
   const scene = finiteRaw(draft.duration)
