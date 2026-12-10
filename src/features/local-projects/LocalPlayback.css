@@ -1,0 +1,74 @@
+/* Playback: the picture first, then one player bar. The root is a stage of its own (class "stage"),
+   so the same markup works inside the editor canvas, the chapter reader and guest reading. */
+.local-playback {
+  --playback-pad: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--playback-pad);
+  border-radius: var(--radius-2);
+}
+
+.local-playback [hidden] {
+  display: none !important;
+}
+
+/* Unframed (reading screens): the page is fitted to the window (--page-fit, index.css) and centred; controls follow it. */
+.local-playback > :is(img, video) {
+  max-width: 100%;
+  max-height: var(--page-fit, 80vh);
+  margin-inline: auto;
+  object-fit: contain;
+}
+
+/* The player bar: Play, Restart, Loop and Static joined into one control that belongs to the stage. */
+.local-playback .local-toolbar {
+  flex-wrap: nowrap;
+  align-self: center;
+  max-width: 100%;
+  margin: 0;
+}
+
+.local-playback .local-toolbar button {
+  flex: 1 1 auto;
+  min-width: var(--control);
+  padding: var(--space-2);
+  overflow-wrap: normal;
+}
+
+/* Phones: a 2 by 2 grid of full-size controls (Play, Restart / Loop, Static). */
+@media (max-width: 29.999rem) {
+  .local-playback .local-toolbar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    align-items: stretch;
+    align-self: stretch;
+  }
+
+  .local-playback .local-toolbar button:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .local-playback .local-toolbar button:nth-child(n + 3) {
+    border-top: 1px solid var(--stage-edge);
+  }
+}
+
+/* Status and explanation stay quiet. */
+.local-playback__feedback {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.local-playback p,
+.local-playback [role="status"]:not(.callout) {
+  margin: 0;
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+.local-playback .local-playback__hint {
+  color: var(--on-stage-muted);
+}

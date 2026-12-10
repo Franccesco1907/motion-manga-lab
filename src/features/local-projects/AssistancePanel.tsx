@@ -60,21 +60,21 @@ export function AssistancePanel({ draft, selectedId, client, prepare, apply }: A
     setApplied(true)
   }
   return <section className="local-assistance" aria-label="Offline assistance"><h3>Offline assistance</h3>
-    <p>Optional local models suggest regions or refine a selected cutout. They do not direct movement. Manual selection and brushes work without models.</p>
+    <p className="help">Optional local models suggest regions or refine a selected cutout. They do not direct movement. Manual selection and brushes work without models.</p>
     {error && <p role="alert">{error}</p>}
-    <button onClick={() => setAttempt(value => value + 1)}>Recheck model availability</button>
     {!capabilities && !error && <p role="status">Checking offline model availability…</p>}
     {capabilities && <>
-      <p>{capabilities.suggestRegions.reason}</p><button disabled={!capabilities.suggestRegions.available || busy} onClick={() => void start('suggest')}>Suggest regions</button>
-      <p>{capabilities.refineRegion.reason}</p><button disabled={!capabilities.refineRegion.available || !selectedId || busy} onClick={() => void start('refine')}>Refine selected region</button>
+      <div className="local-assistance__action"><p>{capabilities.suggestRegions.reason}</p><button disabled={!capabilities.suggestRegions.available || busy} onClick={() => void start('suggest')}>Suggest regions</button></div>
+      <div className="local-assistance__action"><p>{capabilities.refineRegion.reason}</p><button disabled={!capabilities.refineRegion.available || !selectedId || busy} onClick={() => void start('refine')}>Refine selected region</button></div>
     </>}
-    {job && <><p role="status">Model job {job.status} · input revision {job.draftRevision}</p>
-      {busy && <><button onClick={() => void refresh()}>Refresh model status</button><button onClick={() => void cancel()}>Cancel model job</button></>}
+    <button onClick={() => setAttempt(value => value + 1)}>Recheck model availability</button>
+    {job && <div className="local-assistance__job"><p role="status">Model job {job.status} · input revision {job.draftRevision}</p>
+      {busy && <div className="local-assistance__buttons"><button onClick={() => void refresh()}>Refresh model status</button><button onClick={() => void cancel()}>Cancel model job</button></div>}
       {job.status === 'failed' && <p role="alert">{job.error?.message ?? 'Model job failed. Your saved draft and masks are unchanged.'}</p>}
       {job.status === 'completed' && <><p>Assistance requires your review. {job.regions ? `${job.regions.length} proposed regions.` : 'A new binary cutout is available.'}</p>
-        {stale && <p>These results are outdated after your edits. Save and request assistance again; newer edits are never overwritten.</p>}
+        {stale && <p className="callout callout-warning">These results are outdated after your edits. Save and request assistance again; newer edits are never overwritten.</p>}
         <button disabled={stale || applied} onClick={applyResult}>{job.regions ? 'Apply suggested regions' : 'Apply refined mask'}</button>
       </>}
-    </>}
+    </div>}
   </section>
 }

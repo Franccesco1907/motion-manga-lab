@@ -145,14 +145,14 @@ export function LocalPlayback({ name, originalUrl, loadVideo, staticLabel = 'Sta
   }
 
   const feedback = <>
-    <div className="local-toolbar" aria-label="Local reading controls">
+    <div className="local-toolbar segmented" aria-label="Local reading controls">
       <button onClick={() => void play()} disabled={reduced || loading || (playing && !started)}>{loading ? 'Loading animation…' : 'Play'}</button>
       <button onClick={() => void play(true)} disabled={reduced || loading || (playing && !started)}>Restart</button>
       <button onClick={() => void play(true, 3)} disabled={reduced || loading || (playing && !started)}>Loop preview (3 plays)</button>
       <button onClick={staticMode}>Static</button>
     </div>
-    <p>Loop preview plays the rendered clip 3 times, then returns to Static.</p>
-    {reduced && <p>Reduced motion is enabled. Reading stays static.</p>}
+    <p className="local-playback__hint">Loop preview plays the rendered clip 3 times, then returns to Static.</p>
+    {reduced && <p className="local-playback__hint">Reduced motion is enabled. Reading stays static.</p>}
     {error && <p role="alert">{error}</p>}
     {(loading || (playing && !started)) && <p role="status">{loading ? 'Loading animation; the static original remains visible.' : 'Starting animation; the static original remains visible.'}</p>}
     {!loading && !playing && !reduced && <p role="status">Showing the static original.</p>}
@@ -163,11 +163,12 @@ export function LocalPlayback({ name, originalUrl, loadVideo, staticLabel = 'Sta
       aria-label={`Animated page: ${name}`} onEnded={ended} onError={mediaFailed} />}
   </>
   const framed = frameAspectRatio !== undefined && Number.isFinite(frameAspectRatio) && frameAspectRatio > 0
-  return <div className="local-playback">
+  return <div className="local-playback stage">
     {framed ? <>
-      <div className="local-playback__feedback">{feedback}</div>
       <div className="local-playback__media" style={{ aspectRatio: frameAspectRatio }}>{media}</div>
-    </> : <>{feedback}{media}</>}
+      <div className="local-playback__feedback">{feedback}</div>
+    </> : <>{media}{feedback}</>}
   </div>
 }
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import './LocalPlayback.css'

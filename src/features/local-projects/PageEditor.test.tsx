@@ -17,7 +17,6 @@ function api() {
 }
 
 beforeEach(() => {
-  localStorage.clear()
   vi.stubGlobal('PointerEvent', MouseEvent)
   vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
@@ -252,6 +251,23 @@ it('cancels rendering and ignores a stale status response while retaining draft 
   expect(screen.getByLabelText('Selection X')).toHaveValue('0.25')
 })
 
+it('ignores a render status response that arrives after the editor reloads', async () => {
+  const client = api()
+  client.render.mockResolvedValue(renderJob)
+  let complete!: (job: LocalRenderJob) => void
+  const status = vi.fn().mockReturnValue(new Promise<LocalRenderJob>(resolve => { complete = resolve }))
+  await editor({ ...client, job: status })
+  await userEvent.click(screen.getByRole('button', { name: 'Preview changes' }))
+  await screen.findByText(/Render queued/)
+  await refreshRender()
+  await waitFor(() => expect(status).toHaveBeenCalled())
+  await userEvent.click(screen.getByRole('button', { name: 'Retry loading editor' }))
+  await screen.findByLabelText('Part label')
+  await act(async () => complete({ ...renderJob, status: 'completed', artifact: renderArtifact }))
+  expect(screen.getByText(/Render queued/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Play' })).not.toBeInTheDocument()
+})
+
 
 it('starts with one dominant edit canvas and keeps raw controls behind Advanced', async () => {
   const client = api()
@@ -408,6 +424,8 @@ it.each(['Move', 'Rotate / sway', 'Pulse / scale'])('repeats %s per part and pre
   fireEvent.change(screen.getByLabelText('Intensity'), { target: { value: '73' } })
   fireEvent.change(screen.getByLabelText('Speed'), { target: { value: '3' } })
   expect(screen.getByLabelText('Intensity')).toHaveValue('73')
+  expect(screen.getByRole('slider', { name: 'Intensity' })).toHaveValue('73')
+  expect(screen.getByText('73%')).toHaveAttribute('aria-hidden', 'true')
   await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
   await screen.findByText('Draft saved.')
   const fast = client.saveDraft.mock.calls.at(-1)![0] as LocalDraft

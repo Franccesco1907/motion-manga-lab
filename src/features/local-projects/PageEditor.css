@@ -1,127 +1,543 @@
-/* The manuscript is the workspace; cobalt marks editable content. */
-.page-editor {
-  --editor-ink: #20252b;
-  --editor-paper: #fafbfc;
-  --editor-line: #c5cddd;
-  --editor-accent: #3158c9;
-  padding: .5rem;
-  background: var(--editor-paper);
-  color: var(--editor-ink);
+/* Page editor: the canvas is a stage, the tools are paper.
+   Shared primitives (stage, stage-bar, segmented, panel, callout, button variants) live in index.css. */
+/* The title block and the page actions belong to the host's title row. The save row is pulled up
+   under them (phones: a tight row under the actions; desktop: the second row of the right-hand cluster). */
+.local-projects[data-view="editor"] {
+  /* Room kept at the end of the page for the dock that phones fix to the bottom. It covers the 73 to 120 px docks of
+     the ordinary states. The longest status, "Outdated result…", makes a 131 px dock on a 320 px screen; the page's
+     own end padding still keeps the last line clear of it. */
+  --dock-space: 7.5rem;
 }
-.page-editor__header { padding-block: .25rem .75rem; background: var(--editor-paper); }
-.page-editor__sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-.page-editor__save-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
-.page-editor__canvas-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .75rem; padding: .5rem; background: var(--editor-paper); border-bottom: 1px solid var(--editor-line); }
-.page-editor__history, .page-editor__preview-actions { display: flex; flex-wrap: wrap; gap: .5rem; min-width: 0; }
-.page-editor__preview-status { flex-basis: 100%; margin: 0; font-size: .8rem; line-height: 1.5; overflow-wrap: anywhere; }
-.page-editor :is(.page-editor__save-actions, .page-editor__canvas-actions, .page-editor__canvas-bar, .page-editor__result-actions) button { min-width: 2.75rem; min-height: 2.75rem; max-width: 100%; }
-.page-editor__result-actions { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .5rem .75rem; }
-.page-editor__download { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; min-width: 0; flex: 0 1 17rem; margin-left: auto; }
-/* Reserve three feedback lines so comparison toggles and downloads keep the reading surface still. */
-.page-editor__download-feedback { flex-basis: 100%; min-width: 0; min-block-size: 4.5em; font-size: .8rem; line-height: 1.5; overflow-wrap: anywhere; }
-.page-editor__download-feedback > p { margin: 0; }
-.page-editor__download-feedback > .page-editor__error { padding: .5rem; }
-.page-editor .page-editor__primary { color: white; border-color: var(--editor-accent); background: var(--editor-accent); font-weight: 650; }
-.page-editor__save-state { flex: 1 1 8rem; min-width: 0; margin: 0; font-size: .85rem; line-height: 1.5; }
-.page-editor__workspace { display: grid; gap: 1rem; align-items: start; }
-.page-editor__workspace > * { min-width: 0; }
-.page-editor__canvas { grid-row: 1; border: 1px solid var(--editor-line); background: #e9edf2; }
-.page-editor__canvas-bar { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; padding: .5rem; background: var(--editor-paper); border-bottom: 1px solid var(--editor-line); }
-.page-editor__fit { margin-left: auto; font: .7rem/1.4 ui-monospace, monospace; color: #59677c; }
-.page-editor__view { padding: .75rem; }
+
+.page-editor__header {
+  display: flex;
+  margin-bottom: var(--space-4);
+}
+
+.page-editor__header:has(> .page-editor__save-actions) {
+  margin-top: calc(var(--space-2) - var(--space-5));
+}
+
+.page-editor__save-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+}
+
+.page-editor .page-editor__save-state {
+  margin: 0;
+  font: var(--text-xs) / 1.4 var(--font-utility);
+  letter-spacing: 0.04em;
+}
+
+/* Workspace: one column on phones (canvas, parts, inspector); canvas beside a tool column on desktop. */
+.page-editor__workspace {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+/* Canvas stage and its single toolbar */
+.page-editor__canvas {
+  min-width: 0;
+  border-radius: var(--radius-2);
+}
+
+.page-editor .page-editor__canvas-actions {
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-top: 0;
+}
+
+.page-editor__history {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.page-editor__preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex: 0 1 22rem;
+  min-width: min(100%, 16rem);
+  margin-left: auto;
+}
+
+.page-editor .page-editor__preview-status {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  text-align: right;
+}
+
+.page-editor__canvas > :is([role="alert"], .callout) {
+  margin: var(--space-3) var(--space-4) 0;
+}
+
+.page-editor__view {
+  padding: var(--space-5) var(--space-4) var(--space-4);
+}
+
+.page-editor__view > p:not([role="alert"]) {
+  max-width: 30rem;
+  margin: var(--space-3) auto 0;
+  color: var(--on-stage-muted);
+  font-size: var(--text-s);
+  text-align: center;
+}
+
+/* Image geometry: the surface box is the image box. Do not touch. */
 .page-editor__view > img,
-.page-editor__view .local-playback > img:not([hidden]),
-.page-editor__view .local-playback > video:not([hidden]) { display: block; width: auto; max-width: 100%; height: auto; max-height: 70vh; margin: 0 auto; object-fit: contain; }
-.page-editor__view .selection-surface { width: fit-content; max-width: 100%; margin: 0 auto; }
-.page-editor .page-editor__view .selection-surface img { display: block; width: auto; max-width: 100%; max-height: 70vh; object-fit: contain; }
-.page-editor__hint, .page-editor__stale, .page-editor__job { margin: .5rem .75rem; font-size: .8rem; }
-.page-editor__stale { padding: .5rem .75rem; border-left: 3px solid #987119; background: #faf3df; }
-.page-editor__error { padding: .75rem; border-left: 3px solid #8f2323; background: #f9eaea; }
-.page-editor__parts, .page-editor__inspector { padding: .75rem; border: 1px solid var(--editor-line); background: var(--editor-paper); }
-.page-editor__parts h3, .page-editor__inspector h3 { margin: 0 0 .5rem; font-size: 1rem; }
-.page-editor__parts p, .page-editor__inspector p { font-size: .82rem; line-height: 1.5; }
-.page-editor__presets { display: grid; gap: .5rem; }
-.page-editor input { min-height: 2.75rem; padding: .5rem; font: inherit; }
-.page-editor input[type="range"] { padding: 0; accent-color: var(--editor-accent); }
-.page-editor__speed-repeat { display: flex; flex-wrap: nowrap; align-items: center; gap: .5rem; }
-.page-editor .page-editor__speed-repeat > label { width: auto; margin-block: 0; }
-.page-editor .page-editor__speed-repeat > label:first-child { flex: 1 1 6rem; min-width: 0; }
-.page-editor .page-editor__repeat { display: inline-flex; flex: 0 0 auto; align-items: center; gap: .5rem; min-height: 2.75rem; font-size: .85rem; }
-.page-editor .page-editor__repeat input { width: 1.1rem; min-height: 1.1rem; height: 1.1rem; margin: 0; padding: 0; accent-color: var(--editor-accent); }
-.page-editor__advanced summary, .page-editor__recovery summary { padding: .75rem .2rem; cursor: pointer; font-weight: 600; }
-.page-editor summary:focus-visible, .page-editor select:focus-visible { outline: 3px solid var(--editor-accent); outline-offset: 2px; }
-.page-editor__recovery { margin-top: 1rem; font-size: .85rem; }
-.page-editor .local-playback .local-toolbar { position: sticky; top: 0; z-index: 2; background: var(--editor-paper); padding: .5rem; }
-.page-editor .local-playback > p { font-size: .8rem; }
-@media (min-width: 70rem) {
-  .page-editor { padding: 1rem; }
-  .page-editor__workspace { grid-template-columns: minmax(9rem, .8fr) minmax(0, 3fr) minmax(14rem, 1.25fr); }
-  .page-editor__canvas { grid-row: auto; }
-  .page-editor__parts, .page-editor__inspector { max-height: 85vh; overflow: auto; }
+.page-editor .page-editor__view .selection-surface img {
+  max-height: 70vh;
+  object-fit: contain;
 }
 
-.page-editor__inspector > summary { padding: .5rem 0; cursor: pointer; font-weight: 650; }
-.page-editor__inspector > summary:focus-visible { outline: 3px solid var(--editor-accent); outline-offset: 3px; }
-
-/* Compare clips in one fixed reading surface; controls never become a second canvas. */
-.page-editor__comparison { display: flex; gap: .35rem; }
-.page-editor__comparison [aria-pressed="true"],
-.page-editor__canvas-bar [aria-pressed="true"] { border-color: var(--editor-accent); color: var(--editor-accent); background: #e9efff; }
-.page-editor__comparison-label { margin: .5rem 0; font-size: .85rem; font-weight: 600; }
-.page-editor__view .local-playback { display: flex; flex-direction: column; }
-.page-editor__view .local-playback > img,
-.page-editor__view .local-playback > video { order: 0; }
-.page-editor__view .local-playback > .local-toolbar { order: 1; position: static; }
-.page-editor__view .local-playback > p { order: 2; margin-block: .35rem; }
-.page-editor__parts > label { display: grid; gap: .4rem; margin-block: .75rem; }
-@media (max-width: 69.999rem) {
-  .page-editor__parts { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-  .page-editor__parts h3 { width: 100%; margin-bottom: 0; }
-  .page-editor__parts > label { flex: 1 1 10rem; margin: 0; }
-  .page-editor__parts > button { flex: 0 1 auto; }
-  .page-editor { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
-  .page-editor :is(button, input, select, summary, a) { scroll-margin-block: 1rem calc(6rem + env(safe-area-inset-bottom, 0px)); }
-  .page-editor__preview-actions { position: fixed; inset: auto 0 0; z-index: 5; display: flex; flex-wrap: nowrap; gap: .5rem; padding: .5rem .75rem calc(.5rem + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--editor-line); background: var(--editor-paper); }
-  .page-editor .page-editor__preview-actions button { min-width: 0; min-height: 3.5rem; }
-  .page-editor__preview-actions .page-editor__primary { flex: 1 1 0; }
-  .page-editor__preview-actions > button:not(.page-editor__primary) { flex: 0 1 8rem; }
-  .page-editor__download { flex-basis: 100%; justify-content: flex-start; margin-left: 0; }
-}
-.page-editor__workspace > [hidden] { display: none; }
-@media (min-width: 70rem) {
-  .page-editor__parts { grid-column: 1; }
-  .page-editor__canvas { grid-column: 2; }
-  .page-editor__inspector { grid-column: 3; }
+.page-editor__view > img {
+  display: block;
+  margin: 0 auto;
 }
 
-.page-editor__selection > summary { padding: .75rem .2rem; cursor: pointer; font-weight: 600; }
+.page-editor__view .selection-surface {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+/* Preview: Before / After and Download sit on the stage above the page; the player bar follows it. */
+.page-editor__view--compare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.page-editor__result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.page-editor__download {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* Reserve the feedback lines so Before / After and downloads never move the page. */
+.page-editor__download-feedback {
+  flex-basis: 100%;
+  min-width: 0;
+  min-block-size: 2lh;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  text-align: right;
+}
+
+.page-editor__download-feedback > p {
+  margin: 0;
+}
+
+.page-editor__download-feedback > [role="alert"] {
+  margin-top: var(--space-1);
+  text-align: left;
+}
+
+.page-editor .page-editor__hint {
+  color: var(--on-stage-muted);
+}
+
+.page-editor__comparison-label {
+  font: italic 400 var(--text-m) / 1.4 var(--font-display);
+}
+
+.page-editor__view--compare .local-playback {
+  --playback-pad: 0;
+}
+
 /* A normalized page-sized slot, not codec dimensions, sets comparison framing. */
 .page-editor__view--compare .local-playback__media {
   position: relative;
   flex: none;
-  order: 0;
   width: min(100%, calc(70vh * var(--editor-page-ratio)));
   margin-inline: auto;
-  background: #e9edf2;
+  background: var(--stage-edge);
 }
-.page-editor__view--compare .local-playback__media > img:not([hidden]),
-.page-editor__view--compare .local-playback__media > video:not([hidden]) {
+
+.page-editor__view--compare .local-playback__media > :is(img, video) {
   position: absolute;
   inset: 0;
-  display: block;
   width: 100%;
   height: 100%;
   max-height: none;
   object-fit: contain;
 }
-.page-editor__view--compare .local-playback__feedback {
-  order: 1;
-  min-block-size: 13rem;
-}
-.page-editor__view--compare .local-playback__feedback .local-toolbar { position: static; }
-.page-editor__view--compare .local-playback__feedback > p { margin-block: .35rem; font-size: .8rem; }
 
-@media (max-width: 24rem) {
-  .page-editor__comparison-label { min-block-size: 2lh; }
-  .page-editor__view--compare .local-playback__feedback { min-block-size: 16rem; }
+.page-editor__view--compare .local-playback__feedback {
+  min-block-size: 7rem;
+}
+
+/* Tool column: parts, then the inspector. Both are paper panels. */
+.page-editor__parts,
+.page-editor__inspector {
+  padding: var(--space-4);
+}
+
+.page-editor__parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+.page-editor__parts h3 {
+  margin: 0;
+}
+
+.page-editor__parts > label,
+.page-editor__parts > .button-danger {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.page-editor__parts > .button-danger {
+  justify-self: start;
+}
+
+/* Disclosures: a 44px row with a CSS chevron; sections inside hang from a hairline. */
+.page-editor summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--control);
+  cursor: pointer;
+  list-style: none;
+}
+
+.page-editor summary::-webkit-details-marker {
+  display: none;
+}
+
+.page-editor summary::after {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.125rem;
+  border-right: 2px solid currentcolor;
+  border-bottom: 2px solid currentcolor;
+  transform: translateY(-0.125rem) rotate(45deg);
+}
+
+.page-editor details[open] > summary::after {
+  transform: translateY(0.125rem) rotate(225deg);
+}
+
+.page-editor__inspector > summary {
+  color: var(--ink-muted);
+  font: 600 var(--text-xs) / 1.4 var(--font-utility);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.page-editor__inspector > h3 {
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: var(--text-xl);
+}
+
+.page-editor :is(.page-editor__selection, .page-editor__advanced) {
+  margin-top: var(--space-4);
+}
+
+.page-editor :is(.page-editor__selection, .page-editor__advanced) > summary {
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+
+:where(.page-editor__inspector) p {
+  color: var(--ink-muted);
+  font-size: var(--text-s);
+}
+
+.page-editor fieldset {
+  margin: var(--space-4) 0 0;
+  padding: 0 0 var(--space-2);
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.page-editor legend {
+  padding: 0 var(--space-2) 0 0;
+  color: var(--ink-muted);
+  font: 600 var(--text-xs) / 1.4 var(--font-utility);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.page-editor .page-editor__motion {
+  margin-top: 0;
+  padding: 0;
+  border-top: 0;
+}
+
+/* Movement: presets as one group, readable slider values, speed and repeat on one row. */
+.page-editor__presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.page-editor__presets button {
+  padding-inline: var(--space-1);
+}
+
+.page-editor__range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--space-3);
+}
+
+.page-editor__range > input {
+  grid-column: 1 / -1;
+}
+
+.page-editor__range > output {
+  grid-row: 1;
+  grid-column: 2;
+  font: 600 var(--text-s) / 1.4 var(--font-utility);
+  font-variant-numeric: tabular-nums;
+}
+
+.page-editor__speed-repeat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+}
+
+.page-editor .page-editor__speed-repeat > label {
+  margin-block: 0;
+}
+
+.page-editor .page-editor__speed-repeat > label:first-child {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.page-editor .page-editor__repeat {
+  flex: none;
+}
+
+.page-editor fieldset > button {
+  margin: var(--space-2) var(--space-2) 0 0;
+}
+
+.editor-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-3);
+}
+
+/* Offline assistance */
+.local-assistance {
+  margin-top: var(--space-4);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.local-assistance__action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.local-assistance__action > p {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.local-assistance__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.local-assistance__job {
+  margin-top: var(--space-3);
+}
+
+/* Recovery sits at the foot of the page. */
+.page-editor__recovery {
+  margin-top: var(--space-6);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-s);
+}
+
+.page-editor__recovery > summary {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+@media (min-width: 64rem) {
+  .local-projects[data-view="editor"] .local-projects__title-row {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    min-block-size: calc(2 * var(--control) + var(--space-1));
+  }
+
+  .local-projects[data-view="editor"] .local-projects__title-row > .local-toolbar {
+    flex: none;
+    margin-block: 0;
+  }
+
+  .page-editor__header:has(> .page-editor__save-actions) {
+    margin-top: calc(-1 * (var(--space-5) + var(--control)));
+  }
+
+  .page-editor__save-actions {
+    flex-direction: row-reverse;
+    margin-left: auto;
+  }
+
+  .page-editor__workspace {
+    grid-template-columns: minmax(0, 1fr) 23rem;
+    grid-template-rows: auto 1fr;
+  }
+
+  .page-editor__canvas {
+    grid-row: 1 / span 2;
+  }
+
+  .page-editor__parts,
+  .page-editor__inspector {
+    grid-column: 2;
+  }
+
+  .page-editor__workspace:has(> .page-editor__parts[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+
+  .page-editor__workspace:has(> .page-editor__parts[hidden]) .page-editor__canvas {
+    grid-row: auto;
+  }
+
+  /* The status line is in flow here; reserve it so the page never moves when it appears. */
+  .page-editor .page-editor__canvas-actions {
+    min-block-size: calc(var(--control) + 1.5rem + var(--space-2) + 2 * var(--space-3));
+  }
+}
+
+/* The canvas stays pinned while the tool column is scrolled, so the picture is in view while exact fields are edited.
+   It is pinned only where its toolbar and the whole picture fit the window. From 84rem wide the toolbar is one row:
+   the picture starts about 10.6rem under the window's top and its 70vh fits from a window 35.2rem tall (36rem here).
+   Under about 81rem wide the toolbar wraps to two rows: the picture starts about 13.5rem down and fits from 45.1rem
+   (46rem here). Both figures assume a one-line toolbar status: a two-line one leaves up to 0.8rem of the picture's
+   bottom under the window's edge in windows up to 2.6rem taller than a threshold. Texts under the picture may lie
+   under the window's edge while it is pinned. */
+@media (min-width: 64rem) and (min-height: 46rem), (min-width: 84rem) and (min-height: 36rem) {
+  .page-editor__canvas {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
+@media (min-width: 40rem) {
+  .page-editor__download-feedback {
+    min-block-size: 1lh;
+  }
+}
+
+/* Phones: the primary action and its status live in a dock fixed to the bottom, so the end of the page keeps clear of it. */
+@media (max-width: 63.999rem) {
+  .local-projects[data-view="editor"] {
+    padding-bottom: calc(var(--dock-space) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .page-editor :is(button, input, select, summary, a) {
+    scroll-margin-block: var(--space-4) calc(var(--dock-space) + var(--space-5) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .page-editor__preview-actions {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    min-width: 0;
+    margin: 0;
+    padding: var(--space-3) var(--gutter) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--stage-edge);
+    background: var(--stage);
+  }
+
+  .page-editor .page-editor__preview-status {
+    order: -1;
+    text-align: left;
+  }
+
+  .page-editor .page-editor__preview-actions button {
+    min-height: 3rem;
+  }
+
+  .page-editor__preview-actions .page-editor__primary {
+    flex: 1 1 0;
+  }
+
+  .page-editor__preview-actions > button:not(.page-editor__primary) {
+    flex: 0 0 auto;
+  }
+
+  .page-editor__download {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+
+  .page-editor__download-feedback {
+    text-align: left;
+  }
+}
+
+@media (max-width: 39.999rem) {
+  .page-editor__canvas-bar {
+    flex: 1 1 100%;
+  }
+
+  .page-editor__canvas-bar button {
+    flex: 1;
+    padding-inline: var(--space-2);
+  }
+
+  .page-editor__view {
+    padding-inline: var(--space-3);
+  }
+
+  .page-editor__view--compare .local-playback__feedback {
+    min-block-size: 8rem;
+  }
+}
+
+@media (max-width: 29.999rem) {
+  .page-editor__comparison-label {
+    min-block-size: 2lh;
+  }
+
+  .page-editor__view--compare .local-playback__feedback {
+    min-block-size: 13rem;
+  }
 }
