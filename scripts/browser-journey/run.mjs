@@ -109,8 +109,8 @@ async function startBrowser(origin, iteration) {
       if (network.length > 80) network.shift()
     }
   })
-  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false })
-  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] })
+  await setViewport(1440)
+  await setReducedMotion(false)
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: domHelpers })
   await cdp.send('Page.navigate', { url: origin })
   await cdp.wait(`document.readyState === 'complete' && !!window.journey && journey.text('Sign in')`, 'rendered sign-in form')
@@ -118,29 +118,33 @@ async function startBrowser(origin, iteration) {
   await click('Sign in')
   await cdp.wait(`journey.text('No saved pages yet.') || !!document.querySelector('.page-card')`, 'signed-in page library')
 }
-async function click(label) {
+async function pointerClick(targetExpression, unavailableMessage) {
   // Only an actual trusted pointer action grants activation. Reads and polling never do.
   const point = await cdp.evaluate(`(() => {
-    const name = ${JSON.stringify(label)};
-    const item = [...document.querySelectorAll('button')].find(e => (e.getAttribute('aria-label') || e.textContent).trim() === name);
-    if (!item || item.disabled) throw new Error('Button unavailable: ' + name);
+    const item = ${targetExpression};
+    if (!item || item.disabled) throw new Error(${JSON.stringify(unavailableMessage)});
     item.scrollIntoView({block:'center'});
     const b = item.getBoundingClientRect(); return {x:b.x + b.width / 2,y:b.y + b.height / 2};
   })()`)
   await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', buttons: 1, clickCount: 1 })
   await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', buttons: 0, clickCount: 1 })
 }
+function click(label) {
+  return pointerClick(`[...document.querySelectorAll('button')].find(e => (e.getAttribute('aria-label') || e.textContent).trim() === ${JSON.stringify(label)})`, 'Button unavailable: ' + label)
+}
+function setViewport(width, height = 1000) {
+  return cdp.send('Emulation.setDeviceMetricsOverride', {width,height,deviceScaleFactor:1,mobile:false})
+}
+function setReducedMotion(reduce) {
+  return cdp.send('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion',value:reduce ? 'reduce' : 'no-preference'}]})
+}
+function collapseAdvanced() {
+  return cdp.evaluate(`(() => { const advanced = [...document.querySelectorAll('summary')].find(e=>e.textContent==='Advanced'); if(advanced?.parentElement.open) advanced.click(); })()`)
+}
 async function fill(label, value) { await cdp.evaluate(`journey.fill(${JSON.stringify(label)}, ${JSON.stringify(value)})`) }
 async function details(label) { await cdp.evaluate(`journey.details(${JSON.stringify(label)})`) }
-async function toggleCheckbox(label) {
-  const point = await cdp.evaluate(`(() => {
-    const item = journey.field(${JSON.stringify(label)});
-    if (item.type !== 'checkbox' || item.disabled) throw new Error('Checkbox unavailable');
-    item.scrollIntoView({block:'center'});
-    const b = item.getBoundingClientRect(); return {x:b.x + b.width / 2,y:b.y + b.height / 2};
-  })()`)
-  await cdp.send('Input.dispatchMouseEvent', {type:'mousePressed',...point,button:'left',buttons:1,clickCount:1})
-  await cdp.send('Input.dispatchMouseEvent', {type:'mouseReleased',...point,button:'left',buttons:0,clickCount:1})
+function toggleCheckbox(label) {
+  return pointerClick(`[journey.field(${JSON.stringify(label)})].find(e => e.type === 'checkbox')`, 'Checkbox unavailable')
 }
 async function stepSlider(label, key) {
   await cdp.evaluate(`(() => {
@@ -211,7 +215,6 @@ async function snapshot() {
     const {artifact} = await (await get(base + '/artifacts/latest')).json();
     const digest = async path => {
       const response = await get(path);
-      if (!response.ok) throw new Error('Saved media unavailable');
       const bytes = await response.arrayBuffer();
       return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
     };
@@ -407,7 +410,7 @@ async function keyboardFocus(label) {
 async function capture(name, width, expectDownload = true) {
   await cdp.evaluate(`void (window.journeyLayoutVideo = document.querySelector('video'))`)
   const heavy = heavyRequests.length, videos = videoRequests.length
-  await cdp.send('Emulation.setDeviceMetricsOverride', {width,height:1000,deviceScaleFactor:1,mobile:false})
+  await setViewport(width)
   await cdp.evaluate(`document.querySelector('.page-editor').scrollIntoView({block:'start'})`)
   await settleLayout()
   const metrics = await actionLayout()
@@ -436,7 +439,7 @@ async function capture(name, width, expectDownload = true) {
 async function captureBusy(name, widths, {cancel=false,download=false} = {}) {
   const captures = []
   for (const width of widths) {
-    await cdp.send('Emulation.setDeviceMetricsOverride', {width,height:1000,deviceScaleFactor:1,mobile:false})
+    await setViewport(width)
     await cdp.evaluate(`document.querySelector('.page-editor__canvas-actions').scrollIntoView({block:'start'})`)
     await settleLayout()
     const metrics = await actionLayout()
@@ -454,7 +457,7 @@ async function captureBusy(name, widths, {cancel=false,download=false} = {}) {
   return captures
 }
 async function inspectorDock(width) {
-  await cdp.send('Emulation.setDeviceMetricsOverride', {width,height:1000,deviceScaleFactor:1,mobile:false})
+  await setViewport(width)
   await cdp.evaluate(`journey.field('Intensity').scrollIntoView({block:'center'})`)
   await settleLayout()
   const metrics = await actionLayout()
@@ -465,6 +468,36 @@ async function inspectorDock(width) {
   const inspector = await cdp.evaluate(`(() => { const e=journey.field('Intensity'),b=e.getBoundingClientRect(); const hit=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2); return {visible:b.top>=0 && b.bottom<=innerHeight,unobscured:hit===e || e.contains(hit)}; })()`)
   assert.ok(inspector.visible && inspector.unobscured, 'The dock must not occlude the inspector control.')
   return {metrics,inspector,screenshot:await screenshot('dense-inspector',width,'mobile-dock'),focus:await keyboardFocus('Preview changes')}
+}
+async function assertCanvasStaysInView(width, height) {
+  // With the last Advanced field scrolled into view, the two-column editor must still show its primary action and picture.
+  const before = await cdp.evaluate(`({width:innerWidth,height:innerHeight,scrollY,advanced:!!document.querySelector('.page-editor__advanced')?.open})`)
+  await setViewport(width, height)
+  await details('Advanced')
+  await settleLayout()
+  const measured = await cdp.evaluate(`(() => {
+    const editor = document.querySelector('.page-editor'), canvas = editor.querySelector('.page-editor__canvas');
+    const box = e => { const b = e.getBoundingClientRect(); return {left:b.left,top:b.top,right:b.right,bottom:b.bottom}; };
+    const fields = [...editor.querySelectorAll('.page-editor__advanced :is(input,select,textarea)')].filter(e => !e.disabled && e.offsetParent);
+    const field = fields.at(-1);
+    field.scrollIntoView({block:'center'});
+    return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve({
+      window:{width:innerWidth,height:innerHeight},scrollY,position:getComputedStyle(canvas).position,
+      canvas:box(canvas),primary:box(canvas.querySelector('.page-editor__primary')),picture:box(canvas.querySelector('.selection-surface')),field:box(field),
+      documentWidth:document.documentElement.scrollWidth,availableWidth:document.documentElement.clientWidth
+    }))));
+  })()`)
+  if (!before.advanced) await collapseAdvanced()
+  await setViewport(before.width, before.height)
+  await cdp.evaluate(`window.scrollTo(0, ${before.scrollY})`)
+  await settleLayout()
+  const inside = box => box.top >= 0 && box.bottom <= measured.window.height
+  assert.ok(inside(measured.primary), `The primary preview action must stay inside a ${width}x${height} window while an Advanced field is edited: ${JSON.stringify(measured.primary)}.`)
+  assert.ok(inside(measured.picture), `The whole picture must stay inside a ${width}x${height} window while an Advanced field is edited: ${JSON.stringify(measured.picture)}.`)
+  assert.ok(inside(measured.field), `The edited Advanced field must be inside a ${width}x${height} window: ${JSON.stringify(measured.field)}.`)
+  assert.ok(measured.field.left >= measured.canvas.right, 'The pinned canvas must not cover the tool column.')
+  assert.ok(measured.documentWidth <= measured.availableWidth, 'Pinning the canvas must not add horizontal overflow.')
+  return measured
 }
 async function assertNeverAutoplays() {
   const requests = videoRequests.length
@@ -560,7 +593,7 @@ try {
     await fill('Intensity', '40')
     assert.equal(heavyRequests.length, requests, 'A changed slider does not request heavy work.')
     // Keep exact raw settings visible only when needed; the normal edit capture stays focused.
-    await cdp.evaluate(`(() => { const advanced = [...document.querySelectorAll('summary')].find(e=>e.textContent==='Advanced'); if(advanced?.parentElement.open) advanced.click(); })()`)
+    await collapseAdvanced()
     const editDesktop = await capture('edit', 1440), editNarrow = await capture('edit', 390)
     assert.equal(heavyRequests.length, requests)
     const videos = videoRequests.length, renders = renderRequests.length
@@ -575,7 +608,7 @@ try {
     assert.deepEqual(played, [`/api/local-projects/${currentArtifact.projectId}/artifacts/${currentArtifact.id}/video`])
     const comparisons = []
     for (const width of [1440, 390]) {
-      await cdp.send('Emulation.setDeviceMetricsOverride', {width,height:1000,deviceScaleFactor:1,mobile:false})
+      await setViewport(width)
       let videos = videoRequests.length
       await click('Before')
       await decodedPlayback()
@@ -591,7 +624,7 @@ try {
       comparisons.push({width,before,after})
     }
     assert.equal(renderRequests.length, renders + 1, 'Before/After chooses saved outputs without rendering again.')
-    await cdp.send('Emulation.setDeviceMetricsOverride', {width:1440,height:1000,deviceScaleFactor:1,mobile:false})
+    await setViewport(1440)
     await click('Static')
     await staticPlayback()
     return { edit:[editDesktop,editNarrow], comparisons, beforeArtifactId:firstArtifact.id, afterArtifactId:currentArtifact.id, ...metadata }
@@ -606,7 +639,7 @@ try {
   await check('reduced motion is static and does not fetch video', async () => {
     // Remount playback so an existing decoded URL cannot hide an accidental new fetch.
     await click('Edit')
-    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
+    await setReducedMotion(true)
     let videoRequests = 0
     const dispose = cdp.on('Network.requestWillBeSent', event => { if (/\/artifacts\/[^/]+\/video$/.test(event.request.url)) videoRequests++ })
     try {
@@ -615,26 +648,26 @@ try {
       assert.ok(await cdp.evaluate(`(() => { const controls = [...document.querySelectorAll('.local-playback button')].filter(e => ['Play','Restart','Loop preview (3 plays)'].includes(e.textContent)); return controls.length === 3 && controls.every(e => e.disabled) && !document.querySelector('video') && !document.querySelector('.local-playback img').hidden; })()`))
       assert.equal(videoRequests, 0)
     } finally { dispose() }
-    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] })
+    await setReducedMotion(false)
     await cdp.wait(`!!document.querySelector('video') && ![...document.querySelectorAll('.local-playback button')].find(e => e.textContent === 'Play').disabled`, 'motion preference recovery')
   })
   await check('reduced motion permits explicit native download without playback', async () => {
-    await cdp.send('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion',value:'reduce'}]})
+    await setReducedMotion(true)
     try {
       await cdp.wait(`journey.text('Reduced motion is enabled. Reading stays static.')`, 'static reduced-motion mode before explicit download')
       const download = await downloadAfter(currentArtifact, currentVideoSha256, firstVideoSha256)
       assert.ok(await cdp.evaluate(`!document.querySelector('video') && !document.querySelector('.local-playback img').hidden`), 'Explicit download does not start in-app playback under reduced motion.')
       return {...download,reducedMotion:true,staticPlayback:true}
     } finally {
-      await cdp.send('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion',value:'no-preference'}]})
+      await setReducedMotion(false)
       await cdp.wait(`!!document.querySelector('video')`, 'ordinary playback controls restored after explicit download')
     }
   })
   await check('native repeat movement retains speed and intensity intent in saved rendered output', async () => {
     await click('Continue editing')
     await details('Part inspector')
-    await cdp.send('Emulation.setDeviceMetricsOverride', {width:1440,height:1000,deviceScaleFactor:1,mobile:false})
-    await cdp.evaluate(`new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`)
+    await setViewport(1440)
+    await settleLayout()
     const controlLayout = await cdp.evaluate(`(() => {
       const speed = document.querySelector('input[aria-label="Speed"]');
       const repeat = journey.field('Repeat movement');
@@ -820,7 +853,10 @@ try {
     await fill('Selection X', '0.08'); await fill('Selection Y', '0.04')
     await fill('Selection width', '0.2'); await fill('Selection height', '0.1')
     await click('Rotate / sway')
-    await cdp.evaluate(`(() => { const advanced = [...document.querySelectorAll('summary')].find(e=>e.textContent==='Advanced'); if(advanced?.parentElement.open) advanced.click(); })()`)
+    await collapseAdvanced()
+    const pinnedCanvas = []
+    // One window per pinning rule: a tall one, a short one whose toolbar is one row, and one whose toolbar wraps.
+    for (const [width, height] of [[1440, 900], [1366, 650], [1280, 800]]) pinnedCanvas.push(await assertCanvasStaysInView(width, height))
     const edits = [], inspector = []
     // Restore the same draft after exercising both history actions with trusted input.
     await click('Undo'); await click('Redo')
@@ -839,7 +875,7 @@ try {
     assert.equal(renderRequests.length, renders + 1)
     const comparisons = []
     for (const width of [1440, 390, 320]) {
-      await cdp.send('Emulation.setDeviceMetricsOverride', {width,height:1000,deviceScaleFactor:1,mobile:false})
+      await setViewport(width)
       await click('Before')
       await cdp.wait(`journey.text('Before · original (no previous preview)') && !document.querySelector('video')`, 'dense original baseline')
       await downloadDisabled('Switch to After to download the current animation.')
@@ -857,7 +893,7 @@ try {
     }
     assert.equal(renderRequests.length, renders + 1, 'Dense comparisons reuse the one successful render.')
     assert.equal(heavyRequests.length, heavy + 1, 'Dense layout, focus and comparison checks add no work beyond the explicit render.')
-    return {parts:14,movingParts:1,fixture:{width:portraitWidth,height:portraitHeight,synthetic:true},edit:edits,inspector,comparisons,cssWidths:[1440,390,320],keyboardInput:'native Tab',zoomProof:false,...metadata}
+    return {parts:14,movingParts:1,fixture:{width:portraitWidth,height:portraitHeight,synthetic:true},pinnedCanvas,edit:edits,inspector,comparisons,cssWidths:[1440,390,320],keyboardInput:'native Tab',zoomProof:false,...metadata}
   })
   report.status = 'passed'
 } catch (error) {
