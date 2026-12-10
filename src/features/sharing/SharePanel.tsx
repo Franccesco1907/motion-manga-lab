@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import type { LocalSnapshot } from '../local-projects/contracts'
 import { shareClient, type ShareClient } from './share-client'
+import './Sharing.css'
 import type { OwnerShare } from './contracts'
 interface SharePanelProps { snapshot: LocalSnapshot; client?: ShareClient }
 export function SharePanel({ snapshot, client = shareClient }: SharePanelProps) {
@@ -46,21 +48,28 @@ export function SharePanel({ snapshot, client = shareClient }: SharePanelProps) 
     catch (failure) { setError(failure instanceof Error ? failure.message : 'Guest withdrawal failed. Retry explicitly.') }
     finally { setBusy(false) }
   }
-  return <section aria-label="Unlisted guest reading"><h3>Guest reading links</h3>
-    <p>Anyone with an unlisted link can read the reviewed derived pages, not your originals or editable drafts. Copies already downloaded cannot be recalled. Sharing does not grant content rights.</p>
-    {error && <p role="alert">{error}</p>}
-    <p role="status">{status}</p>
-    <button disabled={busy} onClick={() => { setLoaded(false); setAttempt(value => value + 1) }}>Reload guest links</button>
-    {!loaded && !error && <p role="status">Loading guest links…</p>}
-    {loaded && !share && <p>No active guest link for this snapshot.</p>}
-    {share && <><p>Reviewed reading revision {share.snapshotRevision} has an active guest link.</p>{!link && <p>The original link is not stored and cannot be reconstructed. Replace it to create a new link; the previous one will be withdrawn.</p>}</>}
-    <label><input type="checkbox" checked={reviewed} disabled={busy} onChange={event => setReviewed(event.target.checked)} />I approve unlisted guest reading of this reviewed snapshot.</label>
-    <label><input type="checkbox" checked={rightsConfirmed} disabled={busy} onChange={event => setRightsConfirmed(event.target.checked)} />I confirm I have permission to share this content.</label>
-    <p>Your acknowledgment is recorded. It is not independent legal verification.</p>
-    <label>Attribution (optional)<input value={attribution} disabled={busy} maxLength={2000} onChange={event => setAttribution(event.target.value)} /></label>
-    <button disabled={!loaded || !reviewed || !rightsConfirmed || busy} onClick={() => void create()}>{share ? 'Replace guest link' : 'Share reviewed snapshot'}</button>
-    {share && <button disabled={busy} onClick={() => void withdraw()}>Withdraw guest link</button>}
-    {link && <><label>New guest link<input readOnly value={link} onFocus={event => event.target.select()} /></label><button onClick={() => void copy()}>Copy new guest link</button><p>Save this link now. It is shown only after creation or replacement.</p></>}
+  return <section className="group share-panel" aria-label="Unlisted guest reading"><h3>Guest reading links</h3>
+    <p className="help">Anyone with an unlisted link can read the reviewed derived pages, not your originals or editable drafts. Copies already downloaded cannot be recalled. Sharing does not grant content rights.</p>
+    <div className="group__body">
+      {error && <p role="alert">{error}</p>}
+      <div className="status-bar"><p role="status" className={status ? 'callout callout-success' : undefined}>{status}</p>
+        <button type="button" className="button-quiet" disabled={busy} onClick={() => { setLoaded(false); setAttempt(value => value + 1) }}>Reload guest links</button></div>
+      {!loaded && !error && <p role="status">Loading guest links…</p>}
+      {loaded && !share && <p className="help">No active guest link for this snapshot.</p>}
+      {share && <><p className="callout callout-success">Reviewed reading revision {share.snapshotRevision} has an active guest link.</p>{!link && <p className="help">The original link is not stored and cannot be reconstructed. Replace it to create a new link; the previous one will be withdrawn.</p>}</>}
+      <label className="consent"><input type="checkbox" checked={reviewed} disabled={busy} onChange={event => setReviewed(event.target.checked)} />I approve unlisted guest reading of this reviewed snapshot.</label>
+      <label className="consent"><input type="checkbox" checked={rightsConfirmed} disabled={busy} onChange={event => setRightsConfirmed(event.target.checked)} />I confirm I have permission to share this content.</label>
+      <p className="help">Your acknowledgment is recorded. It is not independent legal verification.</p>
+      <label>Attribution (optional)<input value={attribution} disabled={busy} maxLength={2000} onChange={event => setAttribution(event.target.value)} /></label>
+      <div className="actions">
+        <button disabled={!loaded || !reviewed || !rightsConfirmed || busy} onClick={() => void create()}>{share ? 'Replace guest link' : 'Share reviewed snapshot'}</button>
+        {share && <button className="button-danger" disabled={busy} onClick={() => void withdraw()}>Withdraw guest link</button>}
+      </div>
+      {link && <div className="share-panel__link">
+        <label>New guest link<textarea readOnly rows={3} value={link} onFocus={event => event.target.select()} /></label>
+        <button onClick={() => void copy()}>Copy new guest link</button>
+        <p className="help">Save this link now. It is shown only after creation or replacement.</p>
+      </div>}
+    </div>
   </section>
 }
-import { useEffect, useState } from 'react'

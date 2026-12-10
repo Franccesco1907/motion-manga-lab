@@ -1,0 +1,103 @@
+/* Guest reading and the share panel. Groups, consent rows, the reading stage and the pager come from index.css. */
+.share-panel {
+  margin-block: var(--space-5);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--paper);
+}
+
+.share-panel__link {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.share-panel__link > .help {
+  margin-top: var(--space-3);
+}
+
+.guest-reading {
+  max-width: calc(66rem + 2 * var(--gutter));
+  padding-block: var(--space-5);
+}
+
+.guest-reading__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  font: 500 var(--text-m) / 1 var(--font-display);
+}
+
+.guest-reading__intro {
+  margin-bottom: var(--space-5);
+}
+
+/* The quiet button's text, not its padding, sits on the content edge; its focus ring stays inside the box. */
+.guest-reading__intro > button {
+  margin-inline-start: calc(var(--space-4) * -1);
+  outline-offset: -3px;
+}
+
+.guest-reading__attribution {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+}
+
+.guest-reading__attribution h2 {
+  margin: 0;
+  color: var(--ink-muted);
+  font: 600 var(--text-xs) / 1.4 var(--font-utility);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.guest-reading__attribution p {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+}
+
+/* Phones: the stage runs edge to edge and the page uses its full width. */
+@media (max-width: 40rem) {
+  .guest-reading .reading {
+    margin-inline: calc(var(--gutter) * -1);
+    border-radius: 0;
+  }
+
+  .guest-reading .local-playback > :is(img, video) {
+    width: calc(100% + 2 * var(--space-3));
+    max-width: none;
+    margin-inline: calc(var(--space-3) * -1);
+  }
+}
+
+/* Desktop: a narrow title column and the stage beside it, so the page, the player bar and the pager fit one window.
+   Only while a page is loading or showing: a message alone reads under the title. */
+@media (min-width: 60rem) {
+  .guest-reading:has(.reading, .guest-reading__body > [role="status"]) {
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 1fr);
+    column-gap: var(--space-6);
+    align-items: start;
+  }
+
+  .guest-reading h1 {
+    font-size: var(--text-xl);
+  }
+
+  .guest-reading .lead-page {
+    font-size: var(--text-m);
+  }
+
+  .guest-reading .reading {
+    --page-cap: calc(100vh - 21rem);
+  }
+
+  .guest-reading__body > [role="alert"] {
+    max-width: var(--measure);
+  }
+}
