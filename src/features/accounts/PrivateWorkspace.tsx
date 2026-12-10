@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { accountClient, type AccountClient } from './account-client'
 import { configurePrivateSession, expirePrivateSession, getPrivateSession, subscribePrivateSession } from './private-session'
 import { LoginPanel } from './LoginPanel'
+import { AuthCard } from './AuthCard'
 import { LocalProjects } from '../local-projects/LocalProjects'
 interface PrivateWorkspaceProps { client?: AccountClient; workspace?: (ownerId: string) => ReactNode }
 export function PrivateWorkspace({ client = accountClient, workspace }: PrivateWorkspaceProps) {
@@ -31,12 +32,12 @@ export function PrivateWorkspace({ client = accountClient, workspace }: PrivateW
     catch { expirePrivateSession('Sign out could not reach the server. This workspace is closed; close this browser session or sign in again.') }
     finally { setSigningOut(false) }
   }
-  if (!ready) return <main className="local-projects"><h1>Connect workspace</h1>{error ? <><p role="alert">{error}</p><button onClick={() => { setError(''); setAttempt(value => value + 1) }}>Retry workspace connection</button></> : <p role="status">Verifying application service…</p>}</main>
-  if (signingOut) return <main className="local-projects"><h1>Signing out</h1><p role="status">Signing out… Private editing is closed.</p></main>
+  if (!ready) return <AuthCard title="Connect workspace">{error ? <><p role="alert">{error}</p><button type="button" className="button-primary" onClick={() => { setError(''); setAttempt(value => value + 1) }}>Retry workspace connection</button></> : <p role="status">Verifying application service…</p>}</AuthCard>
+  if (signingOut) return <AuthCard title="Signing out"><p role="status">Signing out… Private editing is closed.</p></AuthCard>
   if (session.mode === 'accounts' && !session.user) return <LoginPanel client={client} notice={session.notice} signedIn={verified => configurePrivateSession('accounts', verified)} />
   const owner = session.mode === 'accounts' ? session.user!.id : 'local'
-  return <div key={`${owner}:${session.epoch}`}>
-    {session.mode === 'accounts' && <header className="account-navigation"><p>Signed in as {session.user!.username}</p><button disabled={signingOut} onClick={() => void logout()}>{signingOut ? 'Signing out…' : 'Sign out'}</button></header>}
+  return <div className="workspace" key={`${owner}:${session.epoch}`}>
+    {session.mode === 'accounts' && <header className="account-navigation"><p>Signed in as <span className="account-name">{session.user!.username}</span></p><button type="button" className="button" onClick={() => void logout()}>Sign out</button></header>}
     {workspace ? workspace(owner) : <LocalProjects ownerId={owner} sharingEnabled={session.mode === 'accounts'} />}
   </div>
 }

@@ -11,10 +11,10 @@ function App() {
 
   return <>
     <header className="application-header">
-      <span className="application-brand">Motion Manga Lab</span>
-      <nav className="workspace-navigation" aria-label="Workspace">
-        <button type="button" aria-pressed={localProjects} onClick={() => setLocalProjects(true)}>Creator workspace</button>
-        <button type="button" aria-pressed={!localProjects} onClick={() => setLocalProjects(false)}>Research reader</button>
+      <span className="application-brand"><span className="brand-mark" aria-hidden="true" />Motion Manga Lab</span>
+      <nav className="segmented" aria-label="Workspace">
+        <button type="button" aria-pressed={localProjects} onClick={() => setLocalProjects(true)}>Creator <span className="workspace-switch__more">workspace</span></button>
+        <button type="button" aria-pressed={!localProjects} onClick={() => setLocalProjects(false)}>Research <span className="workspace-switch__more">reader</span></button>
       </nav>
     </header>
     {localProjects ? <PrivateWorkspace /> : <Reader />}

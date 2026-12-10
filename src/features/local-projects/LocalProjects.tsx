@@ -29,7 +29,6 @@ export function LocalProjects({ client = localProjectClient, ownerId = 'local', 
   const [projects, setProjects] = useState<LocalProject[]>([])
   const [listState, setListState] = useState<ListState>(LIST_STATE.LOADING)
   const [listError, setListError] = useState('')
-  const [file, setFile] = useState<File>()
   const [batch, setBatch] = useState<File[]>([])
   const [failedImports, setFailedImports] = useState<FailedImport[]>([])
   const [saving, setSaving] = useState(false)
@@ -155,7 +154,7 @@ export function LocalProjects({ client = localProjectClient, ownerId = 'local', 
 
   async function saveOriginal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    await saveFiles(batch.length ? batch : file ? [file] : [])
+    await saveFiles(batch)
   }
 
   async function saveFiles(files: File[]) {
@@ -187,7 +186,6 @@ export function LocalProjects({ client = localProjectClient, ownerId = 'local', 
     setFailedImports(failed)
     setSaving(false)
     setBatch(failed.map(item => item.file))
-    setFile(failed[0]?.file)
     if (failed.length) setSaveError(failed.map(item => `${item.file.name}: ${item.message}`).join(' '))
     else if (fileInputRef.current) fileInputRef.current.value = ''
     setStatus(`${files.length - failed.length} original(s) saved locally. Successful imports are kept. Keep your own backup of source files.`)
@@ -215,57 +213,57 @@ export function LocalProjects({ client = localProjectClient, ownerId = 'local', 
       <header className="local-projects__header">
         <div className="local-projects__title-row">
           <div>
-            <p className="local-projects__kicker">{visible ? 'Page editor' : 'Private creator workspace'}</p>
+            <p className="kicker">{visible ? 'Page editor' : 'Private creator workspace'}</p>
             <h1 ref={headingRef} tabIndex={-1}>{chaptersVisible ? 'Chapters & snapshots' : visible?.project.name ?? 'Page library'}</h1>
           </div>
           {visible && <div className="local-toolbar">
             <button type="button" onClick={closePage}>Back to pages</button>
-            <a href={visible.url} download={visible.project.name}>Download original</a>
+            <a className="button" href={visible.url} download={visible.project.name}>Download original</a>
           </div>}
         </div>
         {!visible && <>
-          <p>Start with a page. Select its parts, add motion, then assemble a chapter.</p>
-          <p className="local-projects__notice">{sharingEnabled ? 'Your originals are private to your account. Guest access requires explicitly sharing a reviewed snapshot. Keep your own backups; stored files are not encrypted.' : 'Originals stay on this machine. Nothing is published online. Keep your own backups; local storage is not encrypted.'}</p>
+          <p className="lead lead-page local-projects__lead">Start with a page. Select its parts, add motion, then assemble a chapter.</p>
+          <p className="help lead local-projects__notice">{sharingEnabled ? 'Your originals are private to your account. Guest access requires explicitly sharing a reviewed snapshot. Keep your own backups; stored files are not encrypted.' : 'Originals stay on this machine. Nothing is published online. Keep your own backups; local storage is not encrypted.'}</p>
         </>}
       </header>
-      {!visible && <nav className="local-toolbar local-projects__views" aria-label="Creator views">
-        <button aria-pressed={!chaptersVisible} onClick={() => setChaptersVisible(false)}>Pages</button>
-        <button aria-pressed={chaptersVisible} disabled={saving} onClick={() => { closePage(); setChaptersVisible(true) }}>Chapters & snapshots</button>
+      {!visible && <nav className="tabs" aria-label="Creator views">
+        <button type="button" aria-pressed={!chaptersVisible} onClick={() => setChaptersVisible(false)}>Pages</button>
+        <button type="button" aria-pressed={chaptersVisible} disabled={saving} onClick={() => { closePage(); setChaptersVisible(true) }}>Chapters & snapshots</button>
       </nav>}
       {chaptersVisible ? <LocalChapters projects={projects} sharingEnabled={sharingEnabled} /> : visible ? (
-        <section className="local-projects__original" aria-label={`Editing ${visible.project.name}`}>
+        <section aria-label={`Editing ${visible.project.name}`}>
           <PageEditor key={`${ownerId}:${visible.project.id}`} ownerId={ownerId} project={visible.project} originalUrl={visible.url} />
         </section>
       ) : <div className="local-projects__layout">
         <section aria-labelledby="saved-title" className="local-projects__library" aria-busy={listState === LIST_STATE.LOADING}>
           <div className="local-projects__section-heading"><h2 id="saved-title">Your pages</h2><span>{projects.length} {projects.length === 1 ? 'page' : 'pages'}</span></div>
           {listState === LIST_STATE.LOADING && <p role="status">Loading saved pages…</p>}
-          {listState === LIST_STATE.FAILED && <div><p role="alert">{listError}</p><button onClick={retryProjects}>Retry loading projects</button></div>}
+          {listState === LIST_STATE.FAILED && <div><p role="alert">{listError}</p><button type="button" onClick={retryProjects}>Retry loading projects</button></div>}
           {listState === LIST_STATE.READY && !projects.length && <div className="local-projects__empty"><h3>No saved pages yet.</h3><p>Upload a page you have permission to edit to begin.</p></div>}
           <ul className="local-projects__list">
             {projects.map(project => <li key={project.id}>
-              <button className="page-card" onClick={() => void openProject(project)} aria-label={`Open ${project.name}`}>
+              <button type="button" className="page-card" onClick={() => void openProject(project)} aria-label={`Open ${project.name}`}>
                 <PageThumbnail project={project} client={client} />
-                <span className="page-card__details"><strong>{project.name}</strong><small>{project.width} × {project.height} · {project.byteLength.toLocaleString()} bytes</small><span className="page-card__status">Original saved</span><span className="page-card__action">Open editor →</span></span>
+                <span className="page-card__details"><strong>{project.name}</strong><small>{project.width} × {project.height} · {project.byteLength.toLocaleString()} bytes</small><span className="badge badge-success">Original saved</span><span className="page-card__action">Open editor →</span></span>
               </button>
             </li>)}
           </ul>
           {openingName && <p role="status">Opening {openingName}…</p>}
-          {originalFailure && <div className="local-projects__panel"><p role="alert">{originalFailure.message}</p><button onClick={() => void openProject(originalFailure.project)}>Retry original</button>
-            {originalFailure.url && <a href={originalFailure.url} download={originalFailure.project.name}>Download original</a>}
+          {originalFailure && <div className="panel"><p role="alert">{originalFailure.message}</p><button type="button" onClick={() => void openProject(originalFailure.project)}>Retry original</button>
+            {originalFailure.url && <a className="button" href={originalFailure.url} download={originalFailure.project.name}>Download original</a>}
           </div>}
         </section>
-        <section aria-labelledby="import-title" className="local-projects__panel local-projects__upload">
-          <p className="local-projects__kicker">New page</p>
+        <section aria-labelledby="import-title" className="panel local-projects__upload">
+          <p className="kicker">New page</p>
           <h2 id="import-title">Upload your artwork</h2>
           <form onSubmit={event => void saveOriginal(event)} aria-busy={saving}>
             <label htmlFor="page-image">Page image</label>
             <input ref={fileInputRef} id="page-image" type="file" multiple accept="image/png,image/jpeg,image/webp"
               disabled={saving} aria-describedby="import-help"
-              onChange={event => { const files = Array.from(event.target.files ?? []); setFile(files[0]); setBatch(files); setFailedImports([]); setSaveError('') }} />
-            <p id="import-help">PNG, JPG or WebP still images only. Choose artwork you have permission to process. Your original is preserved; the service checks file safety limits.</p>
-            {file && <p>Selected: {batch.length > 1 ? `${batch.length} images` : file.name}</p>}
-            <button className="local-projects__primary" type="submit" disabled={!file || saving}>{saving ? (batch.length > 1 ? 'Uploading pages…' : 'Uploading page…') : (batch.length > 1 ? 'Upload pages' : 'Upload page')}</button>
+              onChange={event => { const files = Array.from(event.target.files ?? []); setBatch(files); setFailedImports([]); setSaveError('') }} />
+            <p id="import-help" className="help">PNG, JPG or WebP still images only. Choose artwork you have permission to process. Your original is preserved; the service checks file safety limits.</p>
+            {batch.length > 0 && <p className="help callout">Selected: {batch.length > 1 ? `${batch.length} images` : batch[0].name}</p>}
+            <button className="button-primary" type="submit" disabled={!batch.length || saving}>{saving ? (batch.length > 1 ? 'Uploading pages…' : 'Uploading page…') : (batch.length > 1 ? 'Upload pages' : 'Upload page')}</button>
             {saveError && <p role="alert">{saveError} Your selected file is kept. Retry uploading or choose another file.</p>}
             {!!failedImports.length && <button type="button" disabled={saving} onClick={() => void saveFiles(failedImports.map(item => item.file))}>Retry failed imports</button>}
           </form>
@@ -273,7 +271,7 @@ export function LocalProjects({ client = localProjectClient, ownerId = 'local', 
       </div>}
       {candidate && <img key={candidate.url} hidden src={candidate.url} alt={`Original page: ${candidate.project.name}`}
         onLoad={() => displayOriginal(candidate)} onError={() => displayFailed(candidate)} />}
-      <p className="local-projects__status" role="status">{status}</p>
+      <p className={status && !visible ? 'callout' : undefined} role="status">{status}</p>
     </main>
   )
 }
