@@ -1,0 +1,118 @@
+/* Chapters: a lead, a status line, then groups (index.css) for creating, ordering and reviewing.
+   From 75rem the forms sit on the left and the reading stage opens beside them, level with the first group. */
+.local-chapters__placeholder {
+  display: none;
+}
+
+@media (min-width: 75rem) {
+  .local-chapters__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: var(--space-6);
+  }
+
+  .local-chapters__notes,
+  .local-chapters__forms {
+    grid-column: 1;
+  }
+
+  .local-chapters__forms {
+    grid-row: 2;
+  }
+
+  .local-chapters__reading {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    --page-cap: calc(100vh - 25rem);
+  }
+
+  .local-chapters__placeholder {
+    display: grid;
+    place-content: center;
+    min-height: 24rem;
+    margin: 0;
+    padding: var(--space-5);
+    border-radius: var(--radius-2);
+    color: var(--on-stage-muted);
+    text-align: center;
+    text-wrap: balance;
+  }
+}
+
+/* Sticky where the stage fits the window with an ordinary page (the 30rem page floor of --page-fit plus the 25rem
+   around it). A taller page, a strip for instance, scrolls inside the stage, so the pager is never out of reach. */
+@media (min-width: 75rem) and (min-height: 55rem) {
+  .local-chapters__reading {
+    position: sticky;
+    top: var(--space-4);
+    max-height: calc(100vh - 2 * var(--space-4));
+    overflow-y: auto;
+    border-radius: var(--radius-2);
+    scrollbar-color: var(--stage-line) var(--stage);
+  }
+}
+
+/* Pages in reading order: a numbered hairline list. A short name shares the line with its actions;
+   a longer one takes the line and the actions move under it, still at the far end. */
+.page-order {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: page;
+  border-top: 1px solid var(--line);
+}
+
+.page-order li {
+  counter-increment: page;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.page-order li::before {
+  content: counter(page, decimal-leading-zero) / "";
+  width: 1.5rem;
+  color: var(--ink-muted);
+  font: 600 var(--text-xs) / 1 var(--font-utility);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Never wider than the line beside the number, so the number is not left alone above a long name. */
+.page-order li > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: calc(100% - 1.5rem - var(--space-3));
+  font-weight: 600;
+}
+
+.page-order__actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+/* A move button that cannot move keeps its weight, so the three buttons line up from row to row. */
+.page-order__actions > button:disabled {
+  font-weight: 600;
+}
+
+/* Three outlined buttons per row would shout; Remove keeps the danger tone as text. */
+.page-order .button-danger {
+  --b-line: transparent;
+}
+
+@media (max-width: 40rem) {
+  .page-order__actions {
+    flex: 1 1 100%;
+  }
+
+  .page-order__actions > button {
+    flex: 1 1 0;
+    padding-inline: var(--space-2);
+    overflow-wrap: normal;
+  }
+}
