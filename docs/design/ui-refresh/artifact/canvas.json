@@ -1,0 +1,223 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-10T18:27:00Z"
+ },
+ "title": "Motion Manga Lab UI refresh",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "SignIn.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Sign in",
+   "expand": "fill"
+  },
+  "Library.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 967,
+   "title": "Page library",
+   "expand": "fill"
+  },
+  "Main.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1460,
+   "title": "Page editor",
+   "expand": "fill"
+  },
+  "EditorPreview.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1414,
+   "title": "Page editor, preview",
+   "expand": "fill"
+  },
+  "Chapters.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 1485,
+   "title": "Chapters and private reading",
+   "expand": "fill"
+  },
+  "Share.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 2302,
+   "title": "Reviewed snapshot and guest link",
+   "expand": "fill"
+  },
+  "GuestReading.dc.html": {
+   "x": 9120,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Guest reading",
+   "expand": "fill"
+  },
+  "PhoneSignIn.dc.html": {
+   "x": 0,
+   "y": 2722,
+   "w": 390,
+   "h": 844,
+   "title": "Sign in (phone)"
+  },
+  "PhoneLibrary.dc.html": {
+   "x": 470,
+   "y": 2722,
+   "w": 390,
+   "h": 1776,
+   "title": "Page library (phone)"
+  },
+  "PhoneEditor.dc.html": {
+   "x": 940,
+   "y": 2722,
+   "w": 390,
+   "h": 2520,
+   "title": "Page editor (phone)"
+  },
+  "PhoneEditorPreview.dc.html": {
+   "x": 1410,
+   "y": 2722,
+   "w": 390,
+   "h": 1702,
+   "title": "Page editor, preview (phone)"
+  },
+  "PhoneChapters.dc.html": {
+   "x": 1880,
+   "y": 2722,
+   "w": 390,
+   "h": 3058,
+   "title": "Chapters and private reading (phone)"
+  },
+  "PhoneGuestReading.dc.html": {
+   "x": 2350,
+   "y": 2722,
+   "w": 390,
+   "h": 1327,
+   "title": "Guest reading (phone)"
+  },
+  "Foundations.dc.html": {
+   "x": 0,
+   "y": 6200,
+   "w": 1440,
+   "h": 2131,
+   "title": "Design language",
+   "expand": "fill"
+  },
+  "BeforeSignIn.dc.html": {
+   "x": 0,
+   "y": 8751,
+   "w": 1440,
+   "h": 900,
+   "title": "Sign in (before)",
+   "expand": "fill"
+  },
+  "BeforeLibrary.dc.html": {
+   "x": 1520,
+   "y": 8751,
+   "w": 1440,
+   "h": 900,
+   "title": "Page library (before)",
+   "expand": "fill"
+  },
+  "BeforeEditor.dc.html": {
+   "x": 3040,
+   "y": 8751,
+   "w": 1440,
+   "h": 1382,
+   "title": "Page editor (before)",
+   "expand": "fill"
+  },
+  "BeforeEditorPreview.dc.html": {
+   "x": 4560,
+   "y": 8751,
+   "w": 1440,
+   "h": 1611,
+   "title": "Page editor, preview (before)",
+   "expand": "fill"
+  },
+  "BeforeChapters.dc.html": {
+   "x": 6080,
+   "y": 8751,
+   "w": 1440,
+   "h": 3231,
+   "title": "Chapters and private reading (before)",
+   "expand": "fill"
+  },
+  "BeforeShare.dc.html": {
+   "x": 7600,
+   "y": 8751,
+   "w": 1440,
+   "h": 3864,
+   "title": "Reviewed snapshot and guest link (before)",
+   "expand": "fill"
+  },
+  "BeforeGuestReading.dc.html": {
+   "x": 9120,
+   "y": 8751,
+   "w": 1440,
+   "h": 1732,
+   "title": "Guest reading (before)",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "SignIn.dc.html",
+  "Library.dc.html",
+  "EditorPreview.dc.html",
+  "Chapters.dc.html",
+  "Share.dc.html",
+  "GuestReading.dc.html",
+  "PhoneSignIn.dc.html",
+  "PhoneLibrary.dc.html",
+  "PhoneEditor.dc.html",
+  "PhoneEditorPreview.dc.html",
+  "PhoneChapters.dc.html",
+  "PhoneGuestReading.dc.html",
+  "Foundations.dc.html",
+  "BeforeSignIn.dc.html",
+  "BeforeLibrary.dc.html",
+  "BeforeEditor.dc.html",
+  "BeforeEditorPreview.dc.html",
+  "BeforeChapters.dc.html",
+  "BeforeShare.dc.html",
+  "BeforeGuestReading.dc.html"
+ ],
+ "notes": {
+  "desktop": {
+   "x": 0,
+   "y": -300,
+   "text": "New interface, desktop",
+   "kind": "title1",
+   "maxW": 10560
+  },
+  "phone": {
+   "x": 0,
+   "y": 2422,
+   "text": "New interface, phone",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "before": {
+   "x": 0,
+   "y": 8451,
+   "text": "Before, version 0.1.0",
+   "kind": "title1",
+   "maxW": 10560
+  }
+ },
+ "designSystems": []
+}

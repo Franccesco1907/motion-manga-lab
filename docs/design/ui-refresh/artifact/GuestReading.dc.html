@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Guest reading</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+[data-inline="1"]{--page-ratio: 0.6666666666666666;}
+</style>
+</helmet>
+<div id="root"><main class="local-projects guest-reading"><div><p class="guest-reading__brand"><span class="brand-mark" aria-hidden="true"></span>Motion Manga Lab</p><div class="guest-reading__intro"><p class="kicker">Shared reading</p><h1>Chapter One</h1><p class="lead lead-page">Unlisted, read-only access to reviewed derived pages. This view cannot edit projects or access originals, masks or account workspaces.</p><section class="guest-reading__attribution" aria-label="Content attribution"><h2>Attribution</h2><p>Synthetic fixture pages, no real artwork.</p></section><button type="button" class="button-quiet">Reload shared reading</button></div></div><div class="guest-reading__body"><div class="reading stage"><section class="reading__page" aria-label="Reviewed guest page" data-inline="1"><h2>page-03.png</h2><div class="local-playback stage"><img alt="Reviewed static page: page-03.png" src="/_blob/f9ae448103bc9957f238fd0fdcf1258e"><video hidden="hidden" controls="" playsinline="" preload="none" aria-label="Animated page: page-03.png"></video><div class="local-toolbar segmented" aria-label="Local reading controls"><button>Play</button><button>Restart</button><button>Loop preview (3 plays)</button><button>Static</button></div><p class="local-playback__hint">Loop preview plays the rendered clip 3 times, then returns to Static.</p><p role="status">Showing the static original.</p></div></section><nav class="pager" aria-label="Guest reading pages"><button disabled="disabled">Previous page</button><p role="status">Page 1 of 2</p><button class="button-primary">Next page</button></nav></div></div></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
