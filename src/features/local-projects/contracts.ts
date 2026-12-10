@@ -18,7 +18,6 @@ export interface LocalProject {
 }
 
 export const LOCAL_MOTION = { STATIC: 'static', TRANSLATE: 'translate', ROTATE: 'rotate', REVEAL: 'reveal' } as const
-export type LocalMotionType = (typeof LOCAL_MOTION)[keyof typeof LOCAL_MOTION]
 export const LOCAL_AFFINE_MOTION = { ...LOCAL_MOTION, SCALE: 'scale', STRETCH: 'stretch' } as const
 export type LocalAffineMotionType = (typeof LOCAL_AFFINE_MOTION)[keyof typeof LOCAL_AFFINE_MOTION]
 export const LOCAL_DRAFT_SCHEMA = { LEGACY: 1, AFFINE: 2 } as const

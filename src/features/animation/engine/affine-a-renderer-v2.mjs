@@ -11,7 +11,6 @@ function point(v, label) {
 }
 export function validateProject(project) {
   if (!project || typeof project !== 'object' || typeof project.sourcePath !== 'string' || !project.sourcePath) throw new Error('sourcePath is required')
-  if (project.backgroundPath !== undefined && (typeof project.backgroundPath !== 'string' || !project.backgroundPath)) throw new Error('backgroundPath must be a server-owned prepared source-based path')
   const duration = finite(project.duration ?? 6, 'duration', .1, 6), fps = finite(project.fps ?? 24, 'fps', 1, 24)
   if (!Number.isInteger(fps)) throw new Error('fps must be an integer')
   if (!Array.isArray(project.regions) || project.regions.length > 16) throw new Error('regions must be an array of at most 16 entries')
@@ -20,7 +19,6 @@ export function validateProject(project) {
     if (!region || typeof region.id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(region.id) || ids.has(region.id)) throw new Error('Region IDs must be unique safe identifiers')
     ids.add(region.id)
     if (typeof region.maskPath !== 'string' || !region.maskPath) throw new Error('maskPath is required')
-    if (region.eraseMaskPath !== undefined && typeof region.eraseMaskPath !== 'string') throw new Error('eraseMaskPath must be a path')
     const m = region.motion ?? { type: 'static' }, type = m.type
     if (!['static', 'rotate', 'translate', 'reveal', 'scale', 'stretch'].includes(type)) throw new Error('Unknown motion type')
     if (type !== 'static') moving++
@@ -50,8 +48,7 @@ export function validateProject(project) {
     return { ...region, motion, ...(patchHint ? { patchHint } : {}) }
   })
   if (moving > 8) throw new Error('At most eight moving regions are allowed')
-  for (const key of ['protectMaskPaths', 'foregroundMaskPaths']) if (project[key] !== undefined && (!Array.isArray(project[key]) || project[key].length > 32 || project[key].some(p => typeof p !== 'string' || !p))) throw new Error(`${key} must contain paths`)
-  return { ...project, duration, fps, regions, protectMaskPaths: project.protectMaskPaths ?? [], foregroundMaskPaths: project.foregroundMaskPaths ?? [] }
+  return { ...project, duration, fps, regions }
 }
 export function motionPose(motion, time) {
   const zero = { dx: 0, dy: 0, angle: 0, opacity: 1, scaleX: 1, scaleY: 1 }
@@ -84,12 +81,12 @@ function neighbors(p, width, height) {
   return n
 }
 export function completeBackground(source, mask, width, height, iterations = 320, donor) {
-  const work = donor ? new Float32Array(source.length) : new Float32Array(source), points = [], boundary = [], queue = new Int32Array(mask.length), seen = new Uint8Array(mask.length)
+  const work = donor ? new Float32Array(source.length) : new Float32Array(source), points = [], queue = new Int32Array(mask.length), seen = new Uint8Array(mask.length)
   let tail = 0
   for (let p = 0; p < mask.length; p++) if (mask[p]) {
     const near = neighbors(p, width, height), outside = near.find(q => !mask[q])
     if (outside !== undefined) {
-      boundary.push(p); seen[p] = 1; queue[tail++] = p
+      seen[p] = 1; queue[tail++] = p
       for (let c = 0; c < 3; c++) work[p * 3 + c] = donor ? source[p * 3 + c] - donor[p * 3 + c] : source[outside * 3 + c]
     } else points.push([p, near])
   }

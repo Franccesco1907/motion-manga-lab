@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { LocalProjectStore, LocalProjectError } from '../local-projects/store.ts'
+import { isUuid, LocalProjectStore, LocalProjectError } from '../local-projects/store.ts'
 import type { LocalRenderService } from '../local-projects/render-service.ts'
 import type { LocalAssistanceService } from '../local-projects/assistance.ts'
 import { AccountRenderer,AccountAssistance } from './account-workers.ts'
@@ -23,7 +23,7 @@ export class OwnerServicesRegistry {
   private boundary: (boundary: LocalBoundary) => void
   constructor(root: string, boundary: (boundary: LocalBoundary) => void,quota=new StorageAdmission()) { this.root = root; this.boundary = boundary;this.quota=quota }
   get(ownerId: string): OwnerServices {
-    if (!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(ownerId)) throw new LocalProjectError('authentication_required', 'Sign in to your workspace.', 401)
+    if (!isUuid(ownerId)) throw new LocalProjectError('authentication_required', 'Sign in to your workspace.', 401)
     const cached = this.bundles.get(ownerId)
     if (cached) return cached
     if (this.bundles.size >= 100) throw new LocalProjectError('account_limit', 'The bounded owner service limit has been reached.', 503)

@@ -1,6 +1,6 @@
 import { lstat,readdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { LocalProjectError } from '../local-projects/store.ts'
+import { isUuid, LocalProjectError } from '../local-projects/store.ts'
 export interface OwnerStorageLimits { maxProjects?:number;maxBytes?:number }
 const exhausted=()=>new LocalProjectError('owner_quota_exceeded','Account storage limit reached. Saved work is unchanged; ask the operator to review retention or increase the configured limit.',409)
 const unavailable=()=>new LocalProjectError('storage_unavailable','The private storage inventory is unavailable.',503)
@@ -19,7 +19,7 @@ export class StorageAdmission {
    if(stat.isSymbolicLink())throw unavailable()
    if(stat.isFile()){bytes+=stat.size;return}
    if(!stat.isDirectory())throw unavailable()
-   for(const entry of await readdir(path,{withFileTypes:true})){if(++count>10000)throw exhausted();if(top&&entry.isDirectory()&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(entry.name))projects++;await walk(join(path,entry.name))}
+   for(const entry of await readdir(path,{withFileTypes:true})){if(++count>10000)throw exhausted();if(top&&entry.isDirectory()&&isUuid(entry.name))projects++;await walk(join(path,entry.name))}
   }
   await walk(root,true);return{bytes,projects}
  }

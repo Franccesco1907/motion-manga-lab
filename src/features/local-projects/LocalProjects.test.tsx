@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LocalProjects } from './LocalProjects'
 import type { LocalProject } from './contracts'
+import { deferred } from '../../test/deferred'
 vi.mock('./LocalChapters', () => ({ LocalChapters: () => <p>Chapter tools</p> }))
 vi.mock('./PageThumbnail', () => ({ PageThumbnail: () => <span aria-hidden="true">Preview</span> }))
 vi.mock('./PageEditor', () => ({ PageEditor: ({ project }: { project: LocalProject }) => <div aria-label="Page editor"><img alt={`Editing page: ${project.name}`} /><button>Add part</button></div> }))
@@ -12,13 +13,6 @@ const first: LocalProject = {
   width: 2, height: 3, byteLength: 4, createdAt: '2026-10-04T00:00:00.000Z',
 }
 const second: LocalProject = { ...first, id: 'e209c512-f69f-4f68-b034-53296ca3e039', name: 'second.png' }
-
-function deferred<T>() {
-  let resolve!: (value: T) => void
-  let reject!: (reason: unknown) => void
-  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no })
-  return { promise, resolve, reject }
-}
 
 function client(projects: LocalProject[] = []) {
   return {
@@ -46,7 +40,6 @@ afterEach(() => {
   else Reflect.deleteProperty(URL, 'createObjectURL')
   if (originalRevoke) Object.defineProperty(URL, 'revokeObjectURL', originalRevoke)
   else Reflect.deleteProperty(URL, 'revokeObjectURL')
-  vi.restoreAllMocks()
 })
 
 async function open(name: string) {

@@ -3,19 +3,11 @@ import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { assertNoSymlinks } from './store-lock.mjs'
 
 export const projectRoot = fileURLToPath(new URL('../../', import.meta.url))
 const invalid = () => new Error('Invalid local configuration. Use local:configure with an absolute private --data-root and --port from 1024 through 65535; no credentials belong in this file.')
 const inside = (parent, child) => { const path = relative(parent, child); return path === '' || (!path.startsWith('..') && !isAbsolute(path)) }
-
-export async function assertNoSymlinks(path) {
-  let current = resolve(path)
-  while (true) {
-    try { if ((await lstat(current)).isSymbolicLink()) throw new Error('Local configuration and private storage paths must not use symlinks.') }
-    catch (error) { if (error.code !== 'ENOENT') throw error }
-    const parent = dirname(current); if (parent === current) return; current = parent
-  }
-}
 
 export async function validateLocalConfig(config, project = projectRoot) {
   if (!config || typeof config !== 'object' || Array.isArray(config) || Object.keys(config).sort().join(',') !== 'dataRoot,port,schemaVersion' || config.schemaVersion !== 1 || typeof config.dataRoot !== 'string' || !isAbsolute(config.dataRoot) || config.dataRoot.includes('\0') || !Number.isInteger(config.port) || config.port < 1024 || config.port > 65535) throw invalid()

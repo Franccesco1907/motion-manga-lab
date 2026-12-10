@@ -72,10 +72,6 @@ export function Reader() {
     restartVersion,
   )
 
-  const changeMode = (nextMode: ReaderMode) => {
-    setMode(nextMode)
-  }
-
   return (
     <main className="reader-page">
       <header className="reader-header">
@@ -98,7 +94,7 @@ export function Reader() {
                   name="presentation-mode"
                   value={READER_MODE.STATIC}
                   checked={mode === READER_MODE.STATIC}
-                  onChange={() => changeMode(READER_MODE.STATIC)}
+                  onChange={() => setMode(READER_MODE.STATIC)}
                 />
                 <span>Static</span>
               </label>
@@ -108,7 +104,7 @@ export function Reader() {
                   name="presentation-mode"
                   value={READER_MODE.MOTION}
                   checked={mode === READER_MODE.MOTION}
-                  onChange={() => changeMode(READER_MODE.MOTION)}
+                  onChange={() => setMode(READER_MODE.MOTION)}
                 />
                 <span>Motion</span>
               </label>

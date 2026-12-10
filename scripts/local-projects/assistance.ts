@@ -1,4 +1,4 @@
-import { randomUUID,createHash } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { spawn,execFile,type ChildProcess } from 'node:child_process'
 import { promisify } from 'node:util'
 import { access,lstat,mkdir,readFile,readdir,rename,rm,writeFile } from 'node:fs/promises'
@@ -6,15 +6,12 @@ import { constants } from 'node:fs'
 import { join,resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
-import type { LocalDraft,RawRegion,LocalAssistanceJob,LocalAssistanceCapabilities } from '../../src/features/local-projects/contracts.ts'
-import { LocalProjectError } from './store.ts'
+import { LOCAL_ASSISTANCE_MODE,type LocalDraft,type RawRegion,type LocalAssistanceJob,type LocalAssistanceCapabilities,type LocalAssistanceMode } from '../../src/features/local-projects/contracts.ts'
+import { isUuid, LocalProjectError, sha256 } from './store.ts'
 import { createWorkingSource } from './working-source.ts'
 import { rasterizeSelection,rawNumber } from './masks.ts'
 import { localHeavyJobs,type HeavyJobGate } from './heavy-job.ts'
 const exec=promisify(execFile)
-const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/
-const MODEL_MODES={SUGGEST:'suggest',REFINE:'refine'} as const
-type Mode=(typeof MODEL_MODES)[keyof typeof MODEL_MODES]
 interface Options { modelProject?:string;gate?:HeavyJobGate;timeoutMs?:number }
 interface Attempt { process?:ChildProcess;promise:Promise<void>;cancelled:boolean;failure?:string }
 interface Prediction { id:string;label:string;kind:string;bbox:number[];maskPath?:string;maskSha256?:string }
@@ -28,14 +25,14 @@ export class LocalAssistanceService {
  private initialized?:Promise<void>
  private gate:HeavyJobGate
  constructor(root:string,options:Options={}){this.root=resolve(root,'assistance');this.modelProject=resolve(options.modelProject??process.env.MOTION_MANGA_MODEL_PROJECT??fileURLToPath(new URL('../../',import.meta.url)));this.options=options;this.gate=options.gate??localHeavyJobs}
- private folder(id:string){if(!UUID.test(id))throw missing();return join(this.root,'jobs',id)}
+ private folder(id:string){if(!isUuid(id))throw missing();return join(this.root,'jobs',id)}
  private async persist(job:LocalAssistanceJob){const folder=this.folder(job.id);await writeFile(join(folder,'job.partial.json'),JSON.stringify(job),{mode:0o600});await rename(join(folder,'job.partial.json'),join(folder,'job.json'))}
  private async clean(id:string){for(const name of await readdir(this.folder(id)))if(name!=='job.json')await rm(join(this.folder(id),name),{recursive:true,force:true})}
- private async initialize(){this.initialized??=(async()=>{await mkdir(join(this.root,'jobs'),{recursive:true,mode:0o700});await mkdir(join(this.root,'projects'),{recursive:true,mode:0o700});for(const p of [this.root,join(this.root,'jobs'),join(this.root,'projects')]){const s=await lstat(p);if(!s.isDirectory()||s.isSymbolicLink()||(s.mode&0o077)!==0)throw new LocalProjectError('storage_unavailable','Local model storage unavailable.',503)}for(const id of await readdir(join(this.root,'jobs')))if(UUID.test(id)){try{const j=await this.record(id);if(j.status==='queued'||j.status==='running'){j.status='failed';j.error={code:'interrupted',message:'Local inference interrupted. No automatic retry.'};await this.clean(id);await this.persist(j)}}catch{/* Invalid artifacts are not published. */}}})();await this.initialized}
+ private async initialize(){this.initialized??=(async()=>{await mkdir(join(this.root,'jobs'),{recursive:true,mode:0o700});await mkdir(join(this.root,'projects'),{recursive:true,mode:0o700});for(const p of [this.root,join(this.root,'jobs'),join(this.root,'projects')]){const s=await lstat(p);if(!s.isDirectory()||s.isSymbolicLink()||(s.mode&0o077)!==0)throw new LocalProjectError('storage_unavailable','Local model storage unavailable.',503)}for(const id of await readdir(join(this.root,'jobs')))if(isUuid(id)){try{const j=await this.record(id);if(j.status==='queued'||j.status==='running'){j.status='failed';j.error={code:'interrupted',message:'Local inference interrupted. No automatic retry.'};await this.clean(id);await this.persist(j)}}catch{/* Invalid artifacts are not published. */}}})();await this.initialized}
  private async record(id:string):Promise<LocalAssistanceJob>{const folder=this.folder(id);for(const p of [folder,join(folder,'job.json')]){const s=await lstat(p).catch(()=>{throw missing()});if(s.isSymbolicLink()||(p===folder?!s.isDirectory():!s.isFile()||s.size>65536))throw missing()}const value:unknown=JSON.parse(await readFile(join(folder,'job.json'),'utf8'));if(!value||typeof value!=='object'||!('id'in value)||value.id!==id||!('projectId'in value)||typeof value.projectId!=='string')throw missing();return value as LocalAssistanceJob}
- private runtime(mode:Mode){return join(this.modelProject,'experiments',mode==='suggest'?'magi-evaluation':'segmentation-poc','runtime','.venv','bin','python')}
+ private runtime(mode:LocalAssistanceMode){return join(this.modelProject,'experiments',mode==='suggest'?'magi-evaluation':'segmentation-poc','runtime','.venv','bin','python')}
  async capabilities():Promise<LocalAssistanceCapabilities>{
-  const check=async(mode:Mode)=>{try{
+  const check=async(mode:LocalAssistanceMode)=>{try{
    await access(this.runtime(mode),constants.X_OK)
    if(mode==='suggest') {const base=join(this.modelProject,'experiments/magi-evaluation');const gate=JSON.parse(await readFile(join(base,'audit/execution-gate.json'),'utf8')) as {v3:{revision:string;code_gate:string}};if(gate.v3.revision!=='49c73a225122d53adbaa26d53868be81a57706e2'||!gate.v3.code_gate.startsWith('GO'))throw new Error('Audit gate unavailable');await access(join(base,'model-cache/magiv3',gate.v3.revision));await access(join(base,'audit/source-manifest.json'));await access(join(base,'model-cache/download-manifest.json'))}
    else {const base=join(this.modelProject,'experiments/segmentation-poc');await access(join(base,'model-cache/ee5bba1d82bb8749febdf90f45e84b687142ba03'));await access(join(base,'audit/model-manifest.json'))}
@@ -43,11 +40,11 @@ export class LocalAssistanceService {
   }catch{return {available:false,reason:'Audited local runtime, gate or pinned model assets are missing. No download or fallback will run.'}}}
   return {suggestRegions:await check('suggest'),refineRegion:await check('refine')}
  }
- async start(projectId:string,draft:LocalDraft,original:Buffer,mode:Mode,regionId?:string):Promise<LocalAssistanceJob>{
+ async start(projectId:string,draft:LocalDraft,original:Buffer,mode:LocalAssistanceMode,regionId?:string):Promise<LocalAssistanceJob>{
   await this.initialize()
   const invalid=(message:string)=>new LocalProjectError('invalid_assistance',message,422)
   if(original.length>10*1024*1024)throw invalid('Original exceeds local assistance byte limit.')
-  if(!UUID.test(projectId)||draft.projectId!==projectId||!Number.isInteger(draft.revision)||draft.revision<0||!Object.values(MODEL_MODES).includes(mode))throw invalid('Invalid project, revision or assistance mode.')
+  if(!isUuid(projectId)||draft.projectId!==projectId||!Number.isInteger(draft.revision)||draft.revision<0||!Object.values(LOCAL_ASSISTANCE_MODE).includes(mode))throw invalid('Invalid project, revision or assistance mode.')
   const working=await createWorkingSource(original)
   if(draft.sourceVersion!==working.sourceVersion||draft.normalizationVersion!=='working-image-v1')throw invalid('Draft source/version does not match immutable original.')
   let region:RawRegion|undefined
@@ -63,7 +60,7 @@ export class LocalAssistanceService {
    const regions=region?[{id:region.id,label:region.label,kind:'manual',bbox:[rawNumber(region.selection.x,'x',0,1)*working.width,rawNumber(region.selection.y,'y',0,1)*working.height,(rawNumber(region.selection.x,'x',0,1)+rawNumber(region.selection.width,'width',0,1))*working.width,(rawNumber(region.selection.y,'y',0,1)+rawNumber(region.selection.height,'height',0,1))*working.height],points:[]}]:[]
    const request=join(folder,'request.json');await writeFile(request,JSON.stringify({sourcePath,outputDir:join(folder,'output'),regions}),{flag:'wx',mode:0o600})
    const attempt:Attempt={promise:Promise.resolve(),cancelled:false};this.active.set(id,attempt)
-   attempt.promise=this.execute(job,attempt,request,createHash('sha256').update(working.png).digest('hex')).finally(()=>{this.gate.release(id);this.active.delete(id)});void attempt.promise.catch(()=>{})
+   attempt.promise=this.execute(job,attempt,request,sha256(working.png)).finally(()=>{this.gate.release(id);this.active.delete(id)});void attempt.promise.catch(()=>{})
    return {...job}
   }catch(error){this.gate.release(id);throw error}
  }
@@ -89,7 +86,7 @@ export class LocalAssistanceService {
     const p=report.regions[0]
     if(report.regions.length!==1||p.id!==job.regionId||p.maskPath!==`${job.regionId}-mask.png`||!p.maskSha256)throw new Error('Invalid mask result')
     const path=join(this.folder(job.id),'output',p.maskPath);const info=await lstat(path);if(!info.isFile()||info.isSymbolicLink()||info.size>10*1024*1024)throw new Error('Invalid mask file')
-    const bytes=await readFile(path);if(createHash('sha256').update(bytes).digest('hex')!==p.maskSha256)throw new Error('Mask integrity error')
+    const bytes=await readFile(path);if(sha256(bytes)!==p.maskSha256)throw new Error('Mask integrity error')
     const decoded=await sharp(bytes,{limitInputPixels:1280*1280}).removeAlpha().greyscale().raw().toBuffer({resolveWithObject:true});if(decoded.info.width!==report.source.width||decoded.info.height!==report.source.height||decoded.data.some(v=>v!==0&&v!==255)||!decoded.data.some(Boolean))throw new Error('Empty or invalid binary model mask')
     await writeFile(join(this.folder(job.id),'mask.png'),bytes,{flag:'wx',mode:0o600});await writeFile(join(this.folder(job.id),'mask.json'),JSON.stringify({sha256:p.maskSha256,width:report.source.width,height:report.source.height}),{flag:'wx',mode:0o600});job.maskId=job.id
    }
@@ -105,6 +102,6 @@ export class LocalAssistanceService {
  async get(projectId:string,id:string):Promise<LocalAssistanceJob>{await this.initialize();const j=await this.record(id);if(j.projectId!==projectId)throw missing();return j}
  async cancel(projectId:string,id:string){const j=await this.get(projectId,id),a=this.active.get(id);if(a&&(j.status==='queued'||j.status==='running')){a.cancelled=true;if(a.process)this.kill(a.process);await a.promise;return this.get(projectId,id)}return j}
  async wait(id:string){await this.active.get(id)?.promise}
- async readMask(projectId:string,id:string,sourceVersion:string):Promise<{bytes:Buffer;pixels:Uint8Array;width:number;height:number}>{const j=await this.get(projectId,id);if(j.status!=='completed'||j.maskId!==id||j.sourceVersion!==sourceVersion)throw missing();const path=join(this.folder(id),'mask.png'),info=await lstat(path).catch(()=>{throw missing()});if(!info.isFile()||info.isSymbolicLink()||info.size>10*1024*1024)throw missing();const integrityPath=join(this.folder(id),'mask.json'),integrityInfo=await lstat(integrityPath).catch(()=>{throw missing()});if(!integrityInfo.isFile()||integrityInfo.isSymbolicLink()||integrityInfo.size>1024)throw missing();const integrity=JSON.parse(await readFile(integrityPath,'utf8')) as {sha256:string;width:number;height:number};const bytes=await readFile(path);if(createHash('sha256').update(bytes).digest('hex')!==integrity.sha256)throw missing();const decoded=await sharp(bytes,{limitInputPixels:1280*1280}).removeAlpha().greyscale().raw().toBuffer({resolveWithObject:true});if(decoded.info.width!==integrity.width||decoded.info.height!==integrity.height||decoded.data.some(v=>v!==0&&v!==255))throw missing();return{bytes,pixels:decoded.data,width:decoded.info.width,height:decoded.info.height}}
+ async readMask(projectId:string,id:string,sourceVersion:string):Promise<{bytes:Buffer;pixels:Uint8Array;width:number;height:number}>{const j=await this.get(projectId,id);if(j.status!=='completed'||j.maskId!==id||j.sourceVersion!==sourceVersion)throw missing();const path=join(this.folder(id),'mask.png'),info=await lstat(path).catch(()=>{throw missing()});if(!info.isFile()||info.isSymbolicLink()||info.size>10*1024*1024)throw missing();const integrityPath=join(this.folder(id),'mask.json'),integrityInfo=await lstat(integrityPath).catch(()=>{throw missing()});if(!integrityInfo.isFile()||integrityInfo.isSymbolicLink()||integrityInfo.size>1024)throw missing();const integrity=JSON.parse(await readFile(integrityPath,'utf8')) as {sha256:string;width:number;height:number};const bytes=await readFile(path);if(sha256(bytes)!==integrity.sha256)throw missing();const decoded=await sharp(bytes,{limitInputPixels:1280*1280}).removeAlpha().greyscale().raw().toBuffer({resolveWithObject:true});if(decoded.info.width!==integrity.width||decoded.info.height!==integrity.height||decoded.data.some(v=>v!==0&&v!==255))throw missing();return{bytes,pixels:decoded.data,width:decoded.info.width,height:decoded.info.height}}
  async shutdown(){await Promise.all([...this.active.keys()].map(async id=>{const j=await this.record(id);await this.cancel(j.projectId,id)}))}
 }

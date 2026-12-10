@@ -1,8 +1,8 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { LOCAL_DRAFT_SCHEMA, LOCAL_RENDERER_VERSION, LOCAL_VIDEO_MIME, type LocalChapter, type LocalDraft, type LocalRenderArtifact, type LocalSnapshot } from '../../src/features/local-projects/contracts.ts'
-import { isUuid, object, revision, validateDraft } from './draft-validation.ts'
+import { object, revision, validateDraft } from './draft-validation.ts'
 import { StateFiles } from './state-files.ts'
-import { LocalProjectError, type LocalProjectStore } from './store.ts'
+import { isUuid, LocalProjectError, sha256, type LocalProjectStore } from './store.ts'
 
 export interface SnapshotRenderer {
   latestCompleted(projectId: string): Promise<LocalRenderArtifact | undefined>
@@ -34,7 +34,7 @@ export class EditingStore {
 
   async getDraft(projectId: string): Promise<LocalDraft> {
     const original = await this.originals.original(projectId)
-    const sourceVersion = createHash('sha256').update(original.bytes).digest('hex')
+    const sourceVersion = sha256(original.bytes)
     const stored = await this.files.read(['drafts'], `${projectId}.json`)
     if (stored !== undefined) return validateDraft(stored, projectId, sourceVersion)
     return { schemaVersion: 1, projectId, sourceVersion, normalizationVersion: 'working-image-v1', revision: 0, duration: '6', fps: '24', regions: [] }

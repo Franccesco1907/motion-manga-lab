@@ -1,13 +1,12 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import type { OwnerShare, ShareCreation, SharedReading } from '../../src/features/sharing/contracts.ts'
-import { LocalProjectError } from '../local-projects/store.ts'
-import { isUuid, revision } from '../local-projects/draft-validation.ts'
+import { isUuid, LocalProjectError, sha256 } from '../local-projects/store.ts'
+import { revision } from '../local-projects/draft-validation.ts'
 import type { OwnerServicesRegistry } from './owners.ts'
 import { PrivateFiles } from './files.ts'
 interface ShareRecord extends OwnerShare { ownerId: string; tokenHash: string; active: boolean }
 const TOKEN = /^[a-zA-Z0-9_-]{43}$/
-const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 const missing = () => new LocalProjectError('not_found', 'This reading link is unavailable.', 404)
 const publicShare = (record: ShareRecord): OwnerShare => ({ id: record.id, snapshotId: record.snapshotId, snapshotRevision: record.snapshotRevision, name: record.name, createdAt: record.createdAt, revision: record.revision, rightsConfirmed: record.rightsConfirmed, rightsConfirmedAt: record.rightsConfirmedAt, attribution: record.attribution })
 export class ShareStore {
@@ -46,7 +45,7 @@ export class ShareStore {
     return records.sort((a,b) => b.createdAt.localeCompare(a.createdAt))
   }
   private async commit(record: ShareRecord, token: string, exclusive: boolean) {
-    const filename = `${hash(token)}.json`
+    const filename = `${sha256(token)}.json`
     await this.files.write(['tokens'], filename, { shareId: record.id }, true)
     try { await this.files.write(['records'], `${record.id}.json`, record, exclusive) }
     catch (error) { await this.files.remove(['tokens'], filename); throw error }
@@ -56,7 +55,7 @@ export class ShareStore {
     return this.files.transaction(async () => {
       if ((await this.files.list(['records'])).filter(file => file.endsWith('.json')).length >= 1000) throw new LocalProjectError('share_limit', 'The bounded reading-link limit has been reached.', 409)
       const { snapshot, attribution: credits } = await this.capture(ownerId, snapshotId, expected, reviewed, rightsConfirmed, attribution), token = randomBytes(32).toString('base64url')
-      const record: ShareRecord = { id: randomUUID(), ownerId, snapshotId, snapshotRevision: snapshot.revision, name: snapshot.name, createdAt: new Date().toISOString(), revision: 0, tokenHash: hash(token), active: true, rightsConfirmed: true, rightsConfirmedAt: new Date().toISOString(), attribution: credits }
+      const record: ShareRecord = { id: randomUUID(), ownerId, snapshotId, snapshotRevision: snapshot.revision, name: snapshot.name, createdAt: new Date().toISOString(), revision: 0, tokenHash: sha256(token), active: true, rightsConfirmed: true, rightsConfirmedAt: new Date().toISOString(), attribution: credits }
       return this.commit(record, token, true)
     })
   }
@@ -67,7 +66,7 @@ export class ShareStore {
       if (revision(expected) !== current.revision) throw new LocalProjectError('stale_revision', 'Reload this reading link before replacing it.', 409)
       const { snapshot, attribution: credits } = await this.capture(ownerId, snapshotId, expectedSnapshot, reviewed, rightsConfirmed, attribution), token = randomBytes(32).toString('base64url')
       // Only the newly committed hash is accepted, so every previous token revision stops working.
-      const result = await this.commit({ ...current, snapshotId, snapshotRevision: snapshot.revision, name: snapshot.name, revision: current.revision + 1, tokenHash: hash(token), rightsConfirmed: true, rightsConfirmedAt: new Date().toISOString(), attribution: credits }, token, false)
+      const result = await this.commit({ ...current, snapshotId, snapshotRevision: snapshot.revision, name: snapshot.name, revision: current.revision + 1, tokenHash: sha256(token), rightsConfirmed: true, rightsConfirmedAt: new Date().toISOString(), attribution: credits }, token, false)
       await this.files.remove(['tokens'], `${current.tokenHash}.json`)
       return result
     })
@@ -83,10 +82,10 @@ export class ShareStore {
   }
   private async byToken(token: string) {
     if (!TOKEN.test(token)) throw missing()
-    const index = await this.files.read(['tokens'], `${hash(token)}.json`) as { shareId?: string } | undefined
+    const index = await this.files.read(['tokens'], `${sha256(token)}.json`) as { shareId?: string } | undefined
     if (!index?.shareId) throw missing()
     const record = await this.record(index.shareId)
-    if (!record.active || record.tokenHash !== hash(token)) throw missing()
+    if (!record.active || record.tokenHash !== sha256(token)) throw missing()
     const owner = this.owners.get(record.ownerId), snapshot = await owner.editing.getSnapshot(record.snapshotId, record.snapshotRevision)
     return { record, owner, snapshot }
   }

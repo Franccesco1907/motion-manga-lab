@@ -1,12 +1,11 @@
-import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
+import { randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
 import { join } from 'node:path'
 import type { AccountSession, AccountUser } from '../../src/features/accounts/contracts.ts'
-import { LocalProjectError } from '../local-projects/store.ts'
+import { LocalProjectError, sha256 } from '../local-projects/store.ts'
 import { PrivateFiles } from './files.ts'
 export const PASSWORD_PARAMETERS = { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 } as const
 const TOKEN = /^[a-zA-Z0-9_-]{43}$/
 const UUID = /^[a-f0-9-]{36}$/
-const digest = (value: string) => createHash('sha256').update(value).digest('hex')
 const unauthorized = () => new LocalProjectError('authentication_required', 'Sign in to access your private workspace.', 401)
 const credentials = () => new LocalProjectError('invalid_credentials', 'The username or password is incorrect.', 401)
 interface UserRecord { id: string; username: string; salt: string; hash: string; version: 1 }
@@ -48,7 +47,7 @@ export class AuthStore {
     })
   }
   private rate(username: string, peer: string) {
-    const now = this.now(), keys = [`name:${digest(username)}:${peer}`, `peer:${peer}`]
+    const now = this.now(), keys = [`name:${sha256(username)}:${peer}`, `peer:${peer}`]
     for (const [key, values] of this.attempts) { const active = values.filter(time => now - time < 60_000); if (active.length) this.attempts.set(key, active); else this.attempts.delete(key) }
     if (this.attempts.size > 2048 || keys.some((key, i) => (this.attempts.get(key)?.length ?? 0) >= (i ? 30 : 5))) throw new LocalProjectError('rate_limited', 'Too many sign-in attempts. Try again later.', 429)
     for (const key of keys) this.attempts.set(key, [...(this.attempts.get(key) ?? []), now])
@@ -72,7 +71,7 @@ export class AuthStore {
       if ((await this.files.list(['sessions'])).length >= 1024) throw new LocalProjectError('session_limit', 'The bounded session limit has been reached.', 429)
       const token = randomBytes(32).toString('base64url'), csrfToken = randomBytes(32).toString('base64url'), now = this.now()
       const account = { id: user.id, username: user.username }
-      await this.files.write(['sessions'], `${digest(token)}.json`, { user: account, csrfToken, created: now, seen: now }, true)
+      await this.files.write(['sessions'], `${sha256(token)}.json`, { user: account, csrfToken, created: now, seen: now }, true)
       return { token, session: { user: account, csrfToken } }
     })
   }
@@ -80,7 +79,7 @@ export class AuthStore {
   async session(token: string): Promise<AuthenticatedSession> {
     if (!TOKEN.test(token)) throw unauthorized()
     return this.files.transaction(async () => {
-      const name = `${digest(token)}.json`, record = await this.files.read(['sessions'], name) as SessionRecord | undefined
+      const name = `${sha256(token)}.json`, record = await this.files.read(['sessions'], name) as SessionRecord | undefined
       if (!record || !record.user || !UUID.test(record.user.id) || typeof record.user.username !== 'string' || !TOKEN.test(record.csrfToken) || this.expired(record)) {
         await this.files.remove(['sessions'], name); throw unauthorized()
       }
@@ -94,5 +93,5 @@ export class AuthStore {
     if (!TOKEN.test(csrf) || !timingSafeEqual(Buffer.from(csrf), Buffer.from(expected))) throw new LocalProjectError('csrf_required', 'Reload your signed-in session before retrying this change.', 403)
     return authenticated
   }
-  async logout(token: string) { if (TOKEN.test(token)) await this.files.transaction(() => this.files.remove(['sessions'], `${digest(token)}.json`)) }
+  async logout(token: string) { if (TOKEN.test(token)) await this.files.transaction(() => this.files.remove(['sessions'], `${sha256(token)}.json`)) }
 }

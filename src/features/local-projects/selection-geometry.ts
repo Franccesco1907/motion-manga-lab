@@ -6,8 +6,8 @@ export type SelectionInteraction = (typeof SURFACE_INTERACTION)[keyof typeof SUR
 export interface SelectionImageSize { width: number; height: number }
 export interface SelectionBounds { x: number; y: number; width: number; height: number }
 
-function decimal(raw: string, min: number, max: number): number | undefined {
-  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw.trim())) return
+export function decimal(raw: string | undefined, min: number, max: number): number | undefined {
+  if (raw === undefined || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw.trim())) return
   const value = Number(raw)
   return Number.isFinite(value) && value >= min && value <= max ? value : undefined
 }

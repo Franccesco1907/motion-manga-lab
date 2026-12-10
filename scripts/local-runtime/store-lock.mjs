@@ -2,16 +2,20 @@ import { lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { dirname, isAbsolute, resolve, join } from 'node:path'
 
+export async function assertNoSymlinks(path, message = 'Local configuration and private storage paths must not use symlinks.') {
+  let current = resolve(path)
+  while (true) {
+    try { if ((await lstat(current)).isSymbolicLink()) throw new Error(message) }
+    catch (error) { if (error.code !== 'ENOENT') throw error }
+    const parent = dirname(current); if (parent === current) return; current = parent
+  }
+}
+
 /** Process and stopped-store tools share a sibling lock; crashes require explicit operator recovery. */
 export async function acquireStoreLock(input) {
   if (!isAbsolute(input) || resolve(input) === dirname(resolve(input))) throw new Error('Store lock requires an absolute private store path.')
   const root = resolve(input), path = `${root}.lock`
-  let ancestor = root
-  while (true) {
-    try { if ((await lstat(ancestor)).isSymbolicLink()) throw new Error('Store lock paths must not use symlinks.') }
-    catch (error) { if (error.code !== 'ENOENT') throw error }
-    const parent = dirname(ancestor); if (parent === ancestor) break; ancestor = parent
-  }
+  await assertNoSymlinks(root, 'Store lock paths must not use symlinks.')
   await mkdir(dirname(path), { recursive: true, mode: 0o700 })
   try { await mkdir(path, { mode: 0o700 }) }
   catch (error) {

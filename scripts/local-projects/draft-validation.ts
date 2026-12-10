@@ -2,10 +2,9 @@ import {
   LOCAL_AFFINE_MOTION, LOCAL_DRAFT_SCHEMA, LOCAL_EASING, LOCAL_END, LOCAL_MOTION, LOCAL_ROLE, LOCAL_STROKE,
   type LocalDraft, type RawMotion, type RawRegion, type RawSelection,
 } from '../../src/features/local-projects/contracts.ts'
-import { LocalProjectError } from './store.ts'
+import { isUuid, LocalProjectError } from './store.ts'
 
 export const STATE_BYTE_LIMIT = 256 * 1024
-export const isUuid = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value)
 const invalid = () => new LocalProjectError('invalid_draft', 'The draft shape or source version is invalid. Your current draft was not changed.', 422)
 export function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw invalid()
