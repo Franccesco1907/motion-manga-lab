@@ -36,3 +36,19 @@ it('clears a withdrawn reading on reload instead of opening a private local fall
   expect(screen.queryByRole('img')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Local projects' })).not.toBeInTheDocument()
 })
+
+it('renders the page, then its player controls, then the pager, in the order they appear on screen', async () => {
+  const client = { ...guestClient, manifest: vi.fn().mockResolvedValue({ name: 'Shared chapter', attribution: '', revision: 0, pages: [page(0), page(1)] }), poster: vi.fn().mockResolvedValue(new Blob(['poster'], { type: 'image/png' })), video: vi.fn() }
+  render(<GuestReading token={token} client={client} />)
+  const picture = await screen.findByRole('img', { name: 'Reviewed static page: Page 1' })
+  const controls = screen.getByRole('button', { name: 'Play' })
+  expect(picture.compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(controls.compareDocumentPosition(screen.getByRole('button', { name: 'Next page' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+it('tells the stylesheet the proportions of the page, so a tall strip keeps a readable width', async () => {
+  const client = { ...guestClient, manifest: vi.fn().mockResolvedValue({ name: 'Shared chapter', attribution: '', revision: 0, pages: [{ ...page(0), width: 600, height: 6000 }] }), poster: vi.fn().mockResolvedValue(new Blob(['poster'], { type: 'image/png' })), video: vi.fn() }
+  render(<GuestReading token={token} client={client} />)
+  await screen.findByRole('img', { name: 'Reviewed static page: Page 1' })
+  expect(screen.getByRole('region', { name: 'Reviewed guest page' }).style.getPropertyValue('--page-ratio')).toBe('0.1')
+})
